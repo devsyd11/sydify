@@ -1,9 +1,10 @@
 // YouTube Music for Sydify: browsing (home, search, albums, artists, playlists, up next, lyrics), sign-in with
 // a code (OAuth device flow, approved by the user on Google's page) and the audio stream of a song.
 //
-// Playback asks YouTube the way SydTube on Android does (the VR and visionOS clients first, then TV, iOS and the web
-// player). When YouTube answers "Sign in to confirm you're not a bot", the app tells the user and offers sign-in: it
-// never tries to get around that check.
+// Playback asks YouTube the way SydTube on Android does: as one YouTube app after another (VR, visionOS, the TV apps,
+// iOS, then the web players), starting with the one that worked last. The web players send PO tokens made by YouTube's
+// own check script (potoken.mjs), as SydTube does. When YouTube still answers "Sign in to confirm you're not a bot",
+// the app tells the user and offers sign-in: it never tries to get around that check.
 import { Innertube, Platform, UniversalCache, Log, Constants } from 'youtubei.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -367,8 +368,36 @@ export async function library() {
 
 // region Audio stream
 
-const PLAY_CLIENTS = ['ANDROID_VR', 'VISIONOS', 'TV', 'IOS', 'YTMUSIC', 'WEB'];
-const SIGNED_IN_CLIENTS = ['TV', 'ANDROID_VR', 'VISIONOS', 'IOS', 'YTMUSIC', 'WEB'];
+// SydTube's clients, in its order, that YouTube.js has and that still answer with links to the audio (the plain web,
+// mobile web and Android apps now answer with streaming data only, which Sydify can't play)
+const PLAY_CLIENTS = ['ANDROID_VR', 'VISIONOS', 'TV', 'TV_SIMPLY', 'IOS', 'YTMUSIC', 'TV_EMBEDDED', 'WEB_EMBEDDED'];
+// Signed in: the TV apps first, as they carry the sign-in best (it fixes "please sign in" for that account)
+const SIGNED_IN_CLIENTS = ['TV', 'TV_EMBEDDED', 'ANDROID_VR', 'VISIONOS', 'TV_SIMPLY', 'IOS', 'YTMUSIC', 'WEB_EMBEDDED'];
+// The web players need PO tokens
+const WEB_CLIENTS = new Set(['YTMUSIC', 'WEB_EMBEDDED', 'WEB', 'MWEB']);
+let lastClient = null; // the client that worked last: tried first next time
+
+let poTokens = null; // { poToken(identifier), reset() }, from the desktop app; none in tests
+
+/** Lets the app make PO tokens for the web players (potoken.mjs). */
+export function setPoTokens(provider) {
+  poTokens = provider;
+}
+
+// The player request carries a token for the song; the stream's links one for the visitor data. Null when the
+// check script can't run: the web players are then tried without one.
+async function webTokens(videoId) {
+  if (!poTokens) return null;
+  try {
+    const visitor = yt.session.context?.client?.visitorData;
+    if (!visitor) return null;
+    const [player, streaming] = await Promise.all([poTokens.poToken(videoId), poTokens.poToken(visitor)]);
+    return { player, streaming };
+  } catch (e) {
+    if (process.env.SYD_CLIENTS) console.log('[potoken]', e.message);
+    return null;
+  }
+}
 
 export class PlaybackError extends Error {
   constructor(code, message) {
@@ -394,10 +423,15 @@ export async function stream(videoId, quality = 'high', preferAac = false) {
   let sawLogin = false;
   let sawBlocked = false;
   let lastReason = '';
-  const clients = yt.session.logged_in ? SIGNED_IN_CLIENTS : PLAY_CLIENTS;
+  let clients = yt.session.logged_in ? SIGNED_IN_CLIENTS : PLAY_CLIENTS;
+  if (lastClient && clients.includes(lastClient)) clients = [lastClient, ...clients.filter((c) => c !== lastClient)];
+  if (process.env.SYD_CLIENTS) clients = process.env.SYD_CLIENTS.split(','); // development: try only these
+  let pot;
   for (const client of clients) {
     try {
-      const info = await yt.getBasicInfo(videoId, { client });
+      const web = WEB_CLIENTS.has(client);
+      if (web && pot === undefined) pot = await webTokens(videoId);
+      const info = await yt.getBasicInfo(videoId, web && pot ? { client, po_token: pot.player } : { client });
       const ps = info.playability_status;
       if (ps?.status !== 'OK') {
         if (ps?.status === 'LOGIN_REQUIRED') sawLogin = true;
@@ -414,13 +448,20 @@ export async function stream(videoId, quality = 'high', preferAac = false) {
       }
       // Normal: skip the top Opus (biggest) and use AAC 128 or Opus 128; high: the best there is
       const pick = quality === 'normal' ? formats.find((f) => (f.bitrate || 0) < 160000) || formats[formats.length - 1] : formats[0];
-      const url = await pick.decipher(yt.session.player);
+      let url = await pick.decipher(yt.session.player);
+      if (web && pot) {
+        const u = new URL(url);
+        u.searchParams.set('pot', pot.streaming);
+        url = u.toString();
+      }
       const userAgent = Constants.CLIENTS[client]?.USER_AGENT || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
       const length = Number(pick.content_length) || 0;
       if (!(await works(url, length, userAgent))) {
         sawBlocked = true;
+        if (web && pot) poTokens?.reset(); // maybe a stale token: make new ones next time
         continue;
       }
+      lastClient = client;
       const expire = Number(new URL(url).searchParams.get('expire')) * 1000 || Date.now() + 3 * 3600 * 1000;
       const result = { url, mime: pick.mime_type, length, userAgent, client, bitrate: pick.bitrate, loudnessDb: pick.loudness_db ?? info.player_config?.audio_config?.loudness_db ?? null, expires: expire - 60000 };
       if (!preferAac) streamCache.set(videoId, result);
