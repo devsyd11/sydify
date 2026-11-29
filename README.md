@@ -5,12 +5,14 @@
 <h1 align="center">Sydify</h1>
 
 <p align="center">
-  A free music player for Windows with music from YouTube Music. No ads, no account needed.<br>
-  Comes as a desktop app and as a keyboard-only terminal version that share your library.
+  A free music player for Windows and Android with music from YouTube Music. No ads, no account needed.<br>
+  Comes as a desktop app, an Android app and a keyboard-only terminal version.
 </p>
 
 <p align="center">
   <a href="https://github.com/devsyd11/sydify/releases/latest"><b>Download for Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="#sydify-for-android"><b>Android</b></a>
   &nbsp;·&nbsp;
   <a href="desktop/README.md">Desktop app</a>
   &nbsp;·&nbsp;
@@ -82,6 +84,27 @@ sydify.cmd
 
 See [cli/README.md](cli/README.md) for all keys.
 
+## Sydify for Android
+
+The same Sydify on your phone, in the same ink and mint colors:
+
+- **Home** with your quick picks as tiles, mixes, new releases and charts.
+- **Search** with suggestions as you type and recent searches, then a top result, songs, artists, albums and playlists.
+- **Album, artist and playlist pages** with big banners, play, shuffle and an artist's radio.
+- **A full player** with lyrics and what plays next, a mini player above the tabs, and a song's menu: play next, add to
+  queue, radio, download, go to the artist or album, share.
+- **Plays in the background**, with controls in the notification shade and on the lock screen.
+- **Your library** when you sign in: liked songs, playlists, albums and artists. **Downloads** play with no internet.
+
+**Needs:** Android 8.0 or later.
+
+**Install:** download `Sydify-Android-<version>-arm64.apk` from [Releases](https://github.com/devsyd11/sydify/releases/latest)
+on your phone (`-arm32` for older 32-bit phones) and open it. Android asks you to allow installing apps from your browser
+or Files app the first time.
+
+The Android app is in [android/](android): it's built on [SydTube](https://github.com/devsyd11/sydtube)'s phone app
+and uses its player. It doesn't share its library with the Windows app.
+
 <sub>The screenshots use Sydify's demo mode, with made-up artists, songs, covers and lyrics. Try it yourself:
 `SYD_DEMO=1` for the app, `SYDIFY_DEMO=1` for the terminal version.</sub>
 
@@ -100,6 +123,23 @@ npm start          # run it
 npm run dist       # build desktop/dist/Sydify-Setup-<version>.exe
 ```
 
+The Android app needs JDK 17 and the Android SDK:
+
+```
+cd android
+gradlew assembleStsydifyRelease   # or assembleStsydifyDebug
+```
+
+The APKs land in `android/smarttubetv/build/outputs/apk/stsydify/release/` (arm64, armeabi-v7a, x86 and universal).
+To sign them with your key, put a `keystore.properties` in `android/` (`storeFile`, `storePassword`, `keyAlias`,
+`keyPassword`). It's ignored by git.
+
+`android/` is SydTube's Android project, added with `git subtree`. To bring in SydTube's latest fixes:
+
+```
+git subtree pull --prefix=android https://github.com/devsyd11/sydtube.git main --squash
+```
+
 ## Updates and releases
 
 The installed app updates itself: it checks this repo's releases on start and every few hours, downloads a new version in
@@ -111,6 +151,11 @@ To release a new version:
 2. On GitHub, open **Releases → Draft a new release**, create a tag such as `v1.0.1` and publish it.
 3. The [Build installer](.github/workflows/release.yml) workflow builds `Sydify-Setup-1.0.1.exe` and attaches it to the
    release, with the `latest.yml` file the updater reads. Installed copies pick it up within a few hours.
+4. The same workflow builds the Android app and attaches `Sydify-Android-1.0.1-arm64.apk` and `-arm32.apk`. Before
+   tagging, raise `versionName` and `versionCode` of `stsydify` in `android/smarttubetv/build.gradle` (the job stops if
+   `versionName` isn't the tag's version). It signs them with the key in the repository secrets
+   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`: always the same
+   key, or phones won't install the new version as an update.
 
 ## Privacy
 
@@ -123,6 +168,8 @@ Sydify has no accounts, servers, analytics or ads of its own. See [PRIVACY.md](P
 - Skips of non-music parts in music videos come from [SponsorBlock](https://sponsor.ajay.app) (data under CC BY-NC-SA 4.0).
 - Fonts: Inter and Space Grotesk, under the SIL Open Font License.
 - The terminal version plays sound through [VLC](https://www.videolan.org).
+- The Android app is built on [SydTube](https://github.com/devsyd11/sydtube) and [SmartTube](https://github.com/yuliskov/SmartTube)
+  by Yuriy Liskov (MIT).
 
 Sydify is released under the [MIT License](LICENSE).
 
