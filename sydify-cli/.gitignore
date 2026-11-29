@@ -1,0 +1,3 @@
+node_modules/
+# The repo's .gitignore skips bin/ folders (Android builds); this one holds the sydify command
+!bin/

@@ -1,0 +1,19 @@
+{
+  "name": "sydify-cli",
+  "version": "1.0.0",
+  "main": "src/app.mjs",
+  "scripts": {
+    "start": "node bin/sydify.mjs"
+  },
+  "license": "MIT",
+  "description": "Sydify in the terminal: music from YouTube Music, keyboard only",
+  "dependencies": {
+    "jpeg-js": "^0.4.4",
+    "youtubei.js": "^18.3.0"
+  },
+  "type": "module",
+  "bin": {
+    "sydify": "bin/sydify.mjs"
+  },
+  "private": true
+}

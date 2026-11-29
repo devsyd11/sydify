@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sydify's name where the phone app says SydTube -->
+<resources>
+    <string translatable="false" name="app_name">Sydify</string>
+    <string translatable="false" name="browse_title">Sydify</string>
+    <string name="phone_brand_name">Sydify</string>
+    <string name="phone_download_done">Saved to Download/SydTube</string>
+    <string name="phone_widget_label">Sydify player</string>
+    <string name="phone_widget_idle_hint">Open Sydify to play something</string>
+    <string name="phone_update_permission_title">Allow Sydify to install updates</string>
+</resources>

@@ -1,0 +1,2 @@
+- Welcome to SydTube 1.0.0 — The first SydTube release: ad-free videos, Shorts and music, with SponsorBlock, downloads, background play and casting to your TV.
+- A look of its own — New mint and ink colours, the SydTube logo and a splash screen when the app starts.

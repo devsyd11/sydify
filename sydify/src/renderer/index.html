@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; media-src 'self' sydaudio:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'">
+<title>Sydify</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="titlebar">
+    <div class="brand drag">
+      <svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#3DDBB4"></circle><rect x="24" y="48" width="9" height="20" rx="4.5" fill="#04221B"></rect><rect x="38" y="34" width="9" height="34" rx="4.5" fill="#04221B"></rect><rect x="52" y="41" width="9" height="27" rx="4.5" fill="#04221B"></rect><rect x="66" y="27" width="9" height="41" rx="4.5" fill="#04221B"></rect></svg>
+      <span>Sydify</span>
+    </div>
+    <button id="app-menu" class="round menu-btn" aria-label="Menu" title="Menu"></button>
+    <div class="navbtns">
+      <button id="nav-back" class="round" aria-label="Back" title="Back (Alt+Left)"></button>
+      <button id="nav-fwd" class="round" aria-label="Forward" title="Forward (Alt+Right)"></button>
+    </div>
+    <div class="drag spacer"></div>
+    <div id="searchbox">
+      <span class="sicon" aria-hidden="true"></span>
+      <label for="search" class="sr">Search</label>
+      <input id="search" type="search" placeholder="Songs, albums, artists, playlists" autocomplete="off" spellcheck="false">
+      <kbd>Ctrl K</kbd>
+      <div id="suggest" role="listbox" hidden></div>
+    </div>
+    <div class="drag spacer"></div>
+    <button id="account" class="avatar" aria-label="Account" title="Account"></button>
+    <div class="winctl">
+      <button id="win-min" aria-label="Minimize"></button>
+      <button id="win-max" aria-label="Maximize"></button>
+      <button id="win-close" class="close" aria-label="Close"></button>
+    </div>
+  </header>
+  <div id="body">
+    <nav id="sidebar" aria-label="Main"></nav>
+    <main id="view" tabindex="-1"></main>
+    <aside id="nowpanel" aria-label="Now playing" hidden></aside>
+  </div>
+  <footer id="playerbar"></footer>
+</div>
+<audio id="audio" preload="auto"></audio>
+<div id="menu" role="menu" hidden></div>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="ui.js"></script>
+<script src="lyrics.js"></script>
+<script src="player.js"></script>
+<script src="views.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: the system's own splash screen, with the SydTube logo on Ink -->
+    <style name="PhoneSplashTheme" parent="@style/App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/phone_splash</item>
+        <item name="android:statusBarColor">@color/phone_splash_bg</item>
+        <item name="android:navigationBarColor">@color/phone_splash_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/phone_splash_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/phone_splash_icon</item>
+        <item name="android:windowSplashScreenAnimationDuration">600</item>
+    </style>
+</resources>

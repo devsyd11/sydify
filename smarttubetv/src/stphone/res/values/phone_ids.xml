@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Download button under the video (phone only, not a SmartTube player button) -->
+    <item name="phone_action_download" type="id" />
+    <item name="phone_music_pager" type="id"/>
+    <item name="phone_music_dots" type="id"/>
+    <item name="phone_music_play" type="id"/>
+    <item name="phone_music_shuffle" type="id"/>
+    <item name="phone_action_listen" type="id"/>
+    <item name="phone_music_search_button" type="id"/>
+</resources>

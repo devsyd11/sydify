@@ -1,0 +1,8 @@
+<!-- Full screen: two thin arrows out to the corners, as the YouTube app's -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="@android:color/white" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M4.5,10V4.5H10M4.5,4.5l6,6M19.5,14v5.5H14M19.5,19.5l-6,-6"/>
+</vector>
