@@ -133,6 +133,40 @@ export class Screen {
     return s + `${ESC}0m`;
   }
 
+  // The screen as HTML (coloured spans in a <pre>), for screenshots
+  html() {
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return this.cells.map((row) => {
+      let out = '';
+      let run = '';
+      let key = '';
+      const flush = () => { if (run) out += `<span style="${key}">${esc(run)}</span>`; run = ''; };
+      for (const c of row) {
+        if (c.ch === '') continue;
+        if (c.ch === '▀') {
+          // a picture cell: draw the two pixels as a solid block so no gaps show between rows
+          flush();
+          key = '';
+          out += `<span style="display:inline-block;width:1ch;height:var(--lh);vertical-align:top;background:linear-gradient(${c.fg} 50%, ${c.bg} 50%)"></span>`;
+          continue;
+        }
+        const k = `color:${c.fg};background:${c.bg}${c.b ? ';font-weight:700' : ''}`;
+        const cp = c.ch.codePointAt(0);
+        if (cp > 0x7e && !(cp >= 0x2500 && cp <= 0x259f)) {
+          // symbols (♥ ♫ ▸ ◆ …) can come from another font with other widths: pin each one to its cells
+          flush();
+          key = '';
+          out += `<span style="${k};display:inline-block;width:${width(cp)}ch;text-align:center;overflow:hidden;vertical-align:top;height:var(--lh)">${esc(c.ch)}</span>`;
+          continue;
+        }
+        if (k !== key) { flush(); key = k; }
+        run += c.ch;
+      }
+      flush();
+      return out;
+    }).join('\n');
+  }
+
   plain() {
     return this.cells.map((row) => row.map((c) => c.ch).join('').replace(/\s+$/, '')).join('\n');
   }

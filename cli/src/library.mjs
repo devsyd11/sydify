@@ -7,7 +7,9 @@ import os from 'node:os';
 
 export const SYDIFY_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Sydify');
 export const CLI_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Sydify CLI');
-const FILE = path.join(SYDIFY_DIR, 'library.json');
+// SYDIFY_LIBRARY points at another library file (demo mode and tests)
+const FILE = process.env.SYDIFY_LIBRARY ||
+  (process.env.SYDIFY_DEMO ? path.join(CLI_DIR, 'demo-library.json') : path.join(SYDIFY_DIR, 'library.json'));
 
 const EMPTY = { settings: {}, liked: [], playlists: [], recentSearches: [], recent: [], downloads: [] };
 

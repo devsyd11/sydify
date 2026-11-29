@@ -1,9 +1,14 @@
 // Sydify in the terminal: the screens, the player and the keys.
 import path from 'node:path';
-import * as yt from './yt.mjs';
 import * as lib from './library.mjs';
-import * as audio from './audio.mjs';
-import * as extras from './extras.mjs';
+import * as realExtras from './extras.mjs';
+
+// Demo mode (SYDIFY_DEMO=1): made-up music and a pretend player, for screenshots and trying the keys
+const DEMO = !!process.env.SYDIFY_DEMO;
+const demo = DEMO ? await import('./demo.mjs') : null;
+const yt = DEMO ? demo.yt : await import('./yt.mjs');
+const audio = DEMO ? demo.audio : await import('./audio.mjs');
+const extras = DEMO ? { ...realExtras, lyrics: demo.lyrics, art: demo.art } : realExtras;
 import { Screen, C, fit, pad, textWidth, parseKeys } from './screen.mjs';
 
 export const VERSION = '1.0.0';

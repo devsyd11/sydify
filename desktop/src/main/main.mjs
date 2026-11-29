@@ -6,10 +6,33 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
-import * as yt from './yt.mjs';
+import * as realYt from './yt.mjs';
+import * as demo from './demo.mjs';
 import * as store from './store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Demo mode (SYD_DEMO=1): made-up music and silent audio instead of YouTube, for screenshots
+const DEMO = !!process.env.SYD_DEMO;
+const yt = DEMO
+  ? {
+      init: async () => ({ signedIn: false }),
+      status: () => ({ signedIn: false }),
+      signIn: async () => ({ signedIn: false }),
+      signOut: async () => ({ signedIn: false }),
+      home: async () => demo.home(),
+      search: async (q) => demo.search(q),
+      suggestions: async () => [],
+      album: async (id) => demo.album(id),
+      artist: async (id) => demo.artist(id),
+      playlist: async (id) => demo.playlist(id),
+      upNext: async (id) => demo.upNext(id),
+      library: async () => null,
+      plainLyrics: async () => null,
+      stream: async (id) => ({ client: 'demo', mime: 'audio/wav', bitrate: 64000, length: demo.silentWav(id).length, loudnessDb: null }),
+      forgetStream: () => {}
+    }
+  : realYt;
 const ROOT = path.join(__dirname, '..', '..');
 const RENDERER = path.join(ROOT, 'src', 'renderer');
 const ASSETS = path.join(ROOT, 'assets');
@@ -17,6 +40,8 @@ const CHUNK = 1024 * 1024 * 2; // YouTube slows down or cuts off one long reques
 
 app.setAppUserModelId('com.sydtube.sydify');
 if (process.env.SYD_USERDATA) app.setPath('userData', process.env.SYD_USERDATA);
+// Demo mode keeps its made-up songs out of your real library
+else if (process.env.SYD_DEMO) app.setPath('userData', path.join(app.getPath('appData'), 'Sydify Demo'));
 protocol.registerSchemesAsPrivileged([
   { scheme: 'sydaudio', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true } }
 ]);
@@ -77,6 +102,51 @@ function createWindow() {
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   if (process.env.SYD_SELFTEST) selfTest();
+  if (process.env.SYD_SHOTS) screenshots(process.env.SYD_SHOTS);
+}
+
+// Screenshot mode (SYD_DEMO=1 SYD_SHOTS=<folder>): opens each screen with the demo music and saves a PNG of it
+function screenshots(out) {
+  win.setSize(1440, 900);
+  win.center();
+  const run = (js) => win.webContents.executeJavaScript(js, true);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const shot = async (name, w = win) => fs.writeFileSync(path.join(out, name), (await w.webContents.capturePage()).toPNG());
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      await wait(3500);
+      await run(`(async () => { const h = App.cache.home || (App.cache.home = await syd.yt.home()); Player.playList(h.sections[0].items, 0, 'demo:quick', 'Quick picks'); })()`);
+      await wait(2500);
+      await run(`Player.seek(84)`);
+      await wait(2500);
+      await run(`App.go('home')`);
+      await wait(2500);
+      await shot('desktop-home.png');
+      await run(`App.go('album', App.cache.home.sections[2].items[0].id)`);
+      await wait(2500);
+      await shot('desktop-album.png');
+      await run(`App.openMix(App.cache.home.sections[1].items[0])`);
+      await wait(3000);
+      await shot('desktop-mix.png');
+      await run(`App.go('artist', App.cache.home.sections[4].items[0].id)`);
+      await wait(2500);
+      await shot('desktop-artist.png');
+      await run(`App.search('night')`);
+      await wait(2500);
+      await shot('desktop-search.png');
+      await run(`App.go('nowplaying')`);
+      await wait(3000);
+      await shot('desktop-nowplaying.png');
+      await run(`App.go('home')`);
+      createMini();
+      await wait(3000);
+      await shot('desktop-mini.png', mini);
+    } catch (e) {
+      console.log('[shots] failed', e.message);
+    }
+    quitting = true;
+    app.quit();
+  });
 }
 
 // Development check (SYD_SELFTEST=1): logs the page's errors, searches, plays a song, saves screenshots, then quits
@@ -321,6 +391,14 @@ async function handleAudio(req) {
   const url = new URL(req.url);
   const videoId = url.pathname.replace(/^\//, '') || url.hostname;
   const id = decodeURIComponent(videoId.split('/').pop());
+  if (DEMO) {
+    const buf = demo.silentWav(id);
+    const r = rangeOf(req, buf.length) || { start: 0, end: buf.length - 1 };
+    return new Response(buf.subarray(r.start, r.end + 1), {
+      status: req.headers.get('range') ? 206 : 200,
+      headers: { 'Content-Type': 'audio/wav', 'Content-Length': String(r.end - r.start + 1), 'Content-Range': `bytes ${r.start}-${r.end}/${buf.length}`, 'Accept-Ranges': 'bytes' }
+    });
+  }
   const local = downloadedFile(id);
   if (local) return serveFile(req, local);
   let s;
@@ -421,6 +499,7 @@ async function startDownload(song) {
 // region Lyrics and music-video skips
 
 async function lyrics(song) {
+  if (DEMO) return demo.lyrics(song);
   const artist = (song.artists || [])[0]?.name || '';
   const q = new URLSearchParams({ track_name: song.title.replace(/\s*[([].*?(feat|ft\.|with|official|lyric|video|audio|remaster).*?[)\]]/gi, '').trim(), artist_name: artist });
   if (song.album?.name) q.set('album_name', song.album.name);
@@ -444,6 +523,7 @@ async function lyrics(song) {
 }
 
 async function skipSegments(videoId) {
+  if (DEMO) return [];
   try {
     const r = await net.fetch(`https://sponsor.ajay.app/api/skipSegments?videoID=${encodeURIComponent(videoId)}&categories=${encodeURIComponent('["music_offtopic"]')}`);
     if (!r.ok) return [];

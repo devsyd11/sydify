@@ -253,6 +253,8 @@ Views.mix = async (id) => {
   if (!tracks) {
     tracks = await syd.yt.upNext(id);
     if (seed.title && tracks[0]?.videoId !== id) tracks = [{ ...seed, videoId: id }, ...tracks.filter((t) => t.videoId !== id)];
+    // A mix is numbered 1, 2, 3…, not by each song's place on its album
+    tracks = tracks.map((t) => ({ ...t, index: '' }));
     App.cache['mix:' + id] = tracks;
   }
   const first = tracks[0] || seed;

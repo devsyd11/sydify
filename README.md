@@ -17,6 +17,10 @@
   <a href="cli/README.md">Terminal version</a>
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/desktop-home.png" width="900" alt="Sydify for Windows: Home with the Now playing panel">
+</p>
+
 ## Sydify for Windows
 
 - **Home** with your quick picks, mixes, new releases and charts.
@@ -29,11 +33,41 @@
 - **Windows extras:** media keys and the Windows media pop-up, playing on from the tray, an always-on-top mini player,
   and an optional start with Windows.
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/desktop-mix.png" alt="A mix page with its big banner"><p align="center"><sub>Mixes with big banners</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/desktop-album.png" alt="An album page"><p align="center"><sub>Album pages</sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/desktop-nowplaying.png" alt="Now playing with synced lyrics and up next"><p align="center"><sub>Now playing with synced lyrics</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/desktop-artist.png" alt="An artist page"><p align="center"><sub>Artist pages</sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/desktop-search.png" alt="Search results"><p align="center"><sub>Search</sub></p></td>
+    <td width="50%" align="center"><img src="docs/screenshots/desktop-mini.png" width="380" alt="The always-on-top mini player"><p align="center"><sub>Always-on-top mini player</sub></p></td>
+  </tr>
+</table>
+
 **Install:** download `Sydify-Setup-1.0.0.exe` from [Releases](https://github.com/devsyd11/sydify/releases/latest) and run
 it. The installer isn't code-signed yet, so Windows shows an "unknown publisher" warning: choose **More info**, then
 **Run anyway**.
 
 ## Sydify in the terminal
+
+<p align="center">
+  <img src="docs/screenshots/cli-home.png" width="900" alt="Sydify in the terminal: Home with the Now playing panel">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/cli-lyrics.png" alt="Synced lyrics in the terminal"><p align="center"><sub>Synced lyrics</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/cli-search.png" alt="Search in the terminal"><p align="center"><sub>Search</sub></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/cli-queue.png" alt="The queue in the terminal"><p align="center"><sub>Queue</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/cli-help.png" alt="All keys"><p align="center"><sub>All keys (press ?)</sub></p></td>
+  </tr>
+</table>
 
 The same music, keyboard only: Home, search, lists, a queue, synced lyrics and album art drawn in coloured blocks.
 It shares liked songs, playlists, downloads and sign-in with the desktop app. Needs Node.js 20+ and VLC.
@@ -45,6 +79,9 @@ sydify.cmd
 ```
 
 See [cli/README.md](cli/README.md) for all keys.
+
+<sub>The screenshots use Sydify's demo mode, with made-up artists, songs, covers and lyrics. Try it yourself:
+`SYD_DEMO=1` for the app, `SYDIFY_DEMO=1` for the terminal version.</sub>
 
 ## Signing in
 
