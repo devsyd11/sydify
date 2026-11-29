@@ -48,6 +48,8 @@
   </tr>
 </table>
 
+**Needs:** Windows 10 or 11, 64-bit.
+
 **Install:** download `Sydify-Setup-1.0.0.exe` from [Releases](https://github.com/devsyd11/sydify/releases/latest) and run
 it. The installer isn't code-signed yet, so Windows shows an "unknown publisher" warning: choose **More info**, then
 **Run anyway**.
