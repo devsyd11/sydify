@@ -1,0 +1,53 @@
+# Sydify for Windows
+
+Sydify is a desktop music app for Windows that plays music from YouTube Music, in SydTube's mint and ink colors.
+
+- **Home:** your quick picks and mixes, new releases and charts.
+- **Search:** suggestions as you type (Ctrl+K), then a top result, songs, albums, artists and playlists.
+- **Album, artist and playlist pages**, with play, shuffle and download all.
+- **Player:** a queue with shuffle and repeat, more similar songs when the queue runs out, and volume levelling.
+- **Now playing:** large album art, lyrics synced to the song (from LRCLIB) and an Up next list.
+- **Library:** liked songs and your own playlists, saved on this PC, plus your YouTube Music library when you sign in.
+- **Downloads:** songs saved as .m4a files that play with no internet.
+- **Windows:**
+  - Media keys and the Windows media pop-up.
+  - Keeps playing in the tray when you close the window.
+  - An always-on-top mini player.
+  - Optionally starts with Windows.
+
+Signing in is optional. If YouTube asks a connection to "sign in to confirm you're not a bot", the app offers the
+code sign-in: you approve it on google.com/device, and your password never goes through the app.
+
+## Build
+
+Needs Node.js 20 or later.
+
+```
+cd desktop
+npm install
+npm start          # run it
+npm run dist       # build dist/Sydify-Setup-<version>.exe
+```
+
+The installer isn't code-signed, so Windows shows an "unknown publisher" warning the first time it runs.
+
+## How it works
+
+| Part | File |
+| --- | --- |
+| Window, tray, mini player, downloads, lyrics and the `sydaudio:` protocol that streams songs in 2 MB pieces | `src/main/main.mjs` |
+| YouTube Music: browsing, sign-in and the audio stream | `src/main/yt.mjs` (uses [YouTube.js](https://github.com/LuanRT/YouTube.js)) |
+| Settings, liked songs, playlists and downloads list, kept in one JSON file in the app's data folder | `src/main/store.mjs` |
+| The window's screens, player and controls | `src/renderer/` |
+
+For playback the app asks YouTube the same way SydTube on Android does. When YouTube refuses without an account, it
+asks you to sign in. It never tries to get around YouTube's checks.
+
+## Credits
+
+- [YouTube.js](https://github.com/LuanRT/YouTube.js) (MIT).
+- Lyrics from [LRCLIB](https://lrclib.net).
+- Skips of non-music parts in music videos from [SponsorBlock](https://sponsor.ajay.app).
+- Fonts: Inter and Space Grotesk, under the SIL Open Font License (`src/renderer/fonts`).
+
+Sydify is not affiliated with or endorsed by YouTube or Google.
