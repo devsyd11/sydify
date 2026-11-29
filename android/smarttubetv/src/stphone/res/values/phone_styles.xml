@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bottom sheet menus: translucent window with a dimmed background -->
+    <style name="PhoneSheetTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.InputMethod</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/phone_sheet</item>
+    </style>
+    <!-- Screens open and close in place (fade + scale), the player slides up and back down -->
+    <style name="PhoneScreenAnimation">
+        <item name="android:activityOpenEnterAnimation">@anim/phone_screen_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/phone_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/phone_screen_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/phone_screen_close_exit</item>
+        <item name="android:taskOpenEnterAnimation">@anim/phone_screen_open_enter</item>
+        <item name="android:taskOpenExitAnimation">@anim/phone_hold</item>
+        <item name="android:taskCloseEnterAnimation">@anim/phone_screen_close_enter</item>
+        <item name="android:taskCloseExitAnimation">@anim/phone_screen_close_exit</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/phone_screen_open_enter</item>
+        <item name="android:taskToFrontExitAnimation">@anim/phone_hold</item>
+        <item name="android:taskToBackEnterAnimation">@anim/phone_screen_close_enter</item>
+        <item name="android:taskToBackExitAnimation">@anim/phone_screen_close_exit</item>
+    </style>
+    <style name="PhonePlayerAnimation">
+        <item name="android:activityOpenEnterAnimation">@anim/phone_player_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/phone_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/phone_screen_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/phone_player_close_exit</item>
+        <item name="android:taskOpenEnterAnimation">@anim/phone_player_open_enter</item>
+        <item name="android:taskOpenExitAnimation">@anim/phone_hold</item>
+        <item name="android:taskCloseEnterAnimation">@anim/phone_screen_close_enter</item>
+        <item name="android:taskCloseExitAnimation">@anim/phone_player_close_exit</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/phone_player_open_enter</item>
+        <item name="android:taskToFrontExitAnimation">@anim/phone_hold</item>
+        <item name="android:taskToBackEnterAnimation">@anim/phone_screen_close_enter</item>
+        <item name="android:taskToBackExitAnimation">@anim/phone_player_close_exit</item>
+    </style>
+    <style name="PhoneOfflinePlayerTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowAnimationStyle">@style/PhonePlayerAnimation</item>
+        <item name="android:windowBackground">@color/phone_bg</item>
+    </style>
+    <!-- SydTube splash: the launcher screen shows the logo on Ink while the app starts (Android 12+: values-v31) -->
+    <style name="PhoneSplashTheme" parent="@style/App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/phone_splash</item>
+        <item name="android:statusBarColor">@color/phone_splash_bg</item>
+        <item name="android:navigationBarColor">@color/phone_splash_bg</item>
+    </style>
+    <!-- Applied to every screen: the phone's own system font, as the YouTube app uses it -->
+    <style name="PhoneFont">
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+</resources>

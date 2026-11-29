@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SydTube dark appearance: Ink ground, mint accent -->
+<resources>
+    <color name="phone_bg">#0B0D14</color>
+    <color name="phone_surface">#151925</color>
+    <color name="phone_surface_2">#1E2331</color>
+    <color name="phone_link">#3DDBB4</color>
+    <color name="phone_text">#F2F4F8</color>
+    <color name="phone_text_2">#A3ABBD</color>
+    <color name="phone_icon_inactive">#A3ABBD</color>
+    <color name="phone_accent">#3DDBB4</color>
+    <color name="phone_brand_violet">#3DDBB4</color>
+    <color name="phone_sheet">#0B0D14</color>
+    <color name="phone_divider">#2A3042</color>
+    <color name="phone_badge">#D90B0D14</color>
+    <color name="phone_bar_translucent">#E60B0D14</color>
+</resources>

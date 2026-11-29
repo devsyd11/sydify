@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SydTube mint in place of SmartTube's teal -->
+    <color name="fastlane_background">#127A63</color>
+    <color name="fastlane_background_dark">#0A3D33</color>
+    <color name="search_opaque">#127A63</color>
+    <color name="card_default_background">#127A63</color>
+    <color name="card_default_background_dark">#0A3D33</color>
+    <color name="primary_dark">#0B7A62</color>
+    <color name="primary_light">#B5F2E2</color>
+    <color name="primary">#3DDBB4</color>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string translatable="false" name="app_name"><![CDATA[SydTube]]></string>
+    <string translatable="false" name="browse_title"><![CDATA[SydTube]]></string>
+    <!-- Global search provider: its own name, so SydTube TV installs next to SmartTube -->
+    <string translatable="false" name="search_authority">com.sydtube.tv.search</string>
+    <string translatable="false" name="search_label">SydTube</string>
+    <string translatable="false" name="settings_description">SydTube Videos</string>
+</resources>

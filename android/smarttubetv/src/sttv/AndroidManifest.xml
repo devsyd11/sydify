@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!-- SmartTube names its search provider "org.smarttube": Android refuses to install a second app with the
+             same provider name, so SydTube TV uses its own (also in res/xml/searchable.xml and search_authority) -->
+        <provider
+            android:name="com.liskovsoft.leanbackassistant.search.VideoContentProvider"
+            android:authorities="com.sydtube.tv.search"
+            tools:replace="android:authorities" />
+    </application>
+</manifest>

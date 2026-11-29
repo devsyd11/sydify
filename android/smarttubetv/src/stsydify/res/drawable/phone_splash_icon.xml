@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sydify logo on the start screen: the mint disc with its ink bars -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="240dp"
+    android:viewportWidth="240" android:viewportHeight="240">
+    <group android:scaleX="1.12" android:scaleY="1.12" android:translateX="64" android:translateY="64">
+        <path android:fillColor="#FF3DDBB4" android:pathData="M50,2a48,48 0,1 1,0 96a48,48 0,1 1,0 -96z" />
+        <path android:fillColor="#FF04221B" android:pathData="M24,52.5a4.5,4.5 0,0 1,9 0v15a4.5,4.5 0,0 1,-9 0z" />
+        <path android:fillColor="#FF04221B" android:pathData="M38,38.5a4.5,4.5 0,0 1,9 0v29a4.5,4.5 0,0 1,-9 0z" />
+        <path android:fillColor="#FF04221B" android:pathData="M52,45.5a4.5,4.5 0,0 1,9 0v22a4.5,4.5 0,0 1,-9 0z" />
+        <path android:fillColor="#FF04221B" android:pathData="M66,31.5a4.5,4.5 0,0 1,9 0v36a4.5,4.5 0,0 1,-9 0z" />
+        <path android:fillColor="#5904221B" android:pathData="M26.5,73h46a2.5,2.5 0,0 1,0 5h-46a2.5,2.5 0,0 1,0 -5z" />
+    </group>
+</vector>

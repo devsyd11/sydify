@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long press Sydify's icon: Search or Your Library (SydifyActivity.EXTRA_TAB) -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/phone_shortcut_search"
+        android:shortcutId="search"
+        android:shortcutShortLabel="@string/sydify_tab_search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.liskovsoft.smartyoutubetv2.tv.phone.SydifyActivity"
+            android:targetPackage="com.sydify.app">
+            <extra android:name="sydify_tab" android:value="1" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/phone_shortcut_music"
+        android:shortcutId="library"
+        android:shortcutShortLabel="@string/sydify_tab_library">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.liskovsoft.smartyoutubetv2.tv.phone.SydifyActivity"
+            android:targetPackage="com.sydify.app">
+            <extra android:name="sydify_tab" android:value="2" />
+        </intent>
+    </shortcut>
+</shortcuts>

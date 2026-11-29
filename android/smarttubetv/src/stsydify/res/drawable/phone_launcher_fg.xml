@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sydify logo: four ink bars of a level meter on mint, over a faint line (as the desktop app's icon) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="100" android:viewportHeight="100">
+    <group android:scaleX="0.62" android:scaleY="0.62" android:translateX="19" android:translateY="19">
+        <path android:fillColor="#FF04221B" android:pathData="M24,52.5a4.5,4.5 0,0 1,9 0v15a4.5,4.5 0,0 1,-9 0z" />
+        <path android:fillColor="#FF04221B" android:pathData="M38,38.5a4.5,4.5 0,0 1,9 0v29a4.5,4.5 0,0 1,-9 0z" />
+        <path android:fillColor="#FF04221B" android:pathData="M52,45.5a4.5,4.5 0,0 1,9 0v22a4.5,4.5 0,0 1,-9 0z" />
+        <path android:fillColor="#FF04221B" android:pathData="M66,31.5a4.5,4.5 0,0 1,9 0v36a4.5,4.5 0,0 1,-9 0z" />
+        <path android:fillColor="#5904221B" android:pathData="M26.5,73h46a2.5,2.5 0,0 1,0 5h-46a2.5,2.5 0,0 1,0 -5z" />
+    </group>
+</vector>
