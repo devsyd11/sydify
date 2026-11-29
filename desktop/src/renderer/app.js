@@ -521,6 +521,42 @@ function confirmBox(title, text, okLabel) {
 
 // endregion
 
+// region Updates: a title-bar button once a new version is downloaded, and the state for Settings
+
+App.update = { state: 'idle' };
+
+function updateText(u) {
+  u = u || App.update;
+  if (!u.available) return 'Updates come to the installed app';
+  if (u.enabled === false) return 'Off. Sydify won\'t look for new versions';
+  if (u.state === 'checking') return 'Checking for updates…';
+  if (u.state === 'downloading') return `Downloading Sydify ${u.version || ''}${u.percent ? ` · ${u.percent}%` : ''}`;
+  if (u.state === 'ready') return `Sydify ${u.version} is ready. Restart to update`;
+  if (u.state === 'latest') return `You have the latest version (${u.current || ''})`;
+  if (u.state === 'error') return 'Couldn\'t check for updates. Sydify tries again later';
+  return `Version ${u.current || ''} · checks GitHub for new versions`;
+}
+
+function renderUpdate() {
+  const b = document.getElementById('update-btn');
+  const u = App.update;
+  const ready = u.state === 'ready';
+  b.hidden = !ready;
+  if (ready) {
+    b.replaceChildren(icon('download'), 'Restart to update');
+    b.title = `Sydify ${u.version} is ready`;
+  }
+  const line = document.querySelector('.update-line');
+  if (line) line.textContent = updateText();
+}
+
+async function restartToUpdate() {
+  const ok = await confirmBox('Restart to update?', `Sydify will close and open again on version ${App.update.version}. The music stops for a moment.`, 'Restart');
+  if (ok) syd.app.installUpdate();
+}
+
+// endregion
+
 function renderAccount() {
   const b = document.getElementById('account');
   b.replaceChildren(icon('user'));
@@ -682,6 +718,14 @@ function panelLyricsTick(force) {
   });
   document.getElementById('account').addEventListener('click', () => (App.signedIn ? App.go('settings') : App.askSignIn(false)));
   renderAccount();
+  document.getElementById('update-btn').addEventListener('click', restartToUpdate);
+  syd.app.updateStatus().then((u) => { App.update = u; renderUpdate(); }).catch(() => {});
+  syd.app.onUpdate((u) => {
+    const wasReady = App.update.state === 'ready';
+    App.update = { ...App.update, ...u };
+    renderUpdate();
+    if (u.state === 'ready' && !wasReady) toast(`Sydify ${u.version} is ready. Restart to update`);
+  });
 
   buildPlayerBar();
   await App.refreshData();

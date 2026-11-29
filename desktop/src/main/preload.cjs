@@ -29,6 +29,10 @@ contextBridge.exposeInMainWorld('syd', {
   openExternal: (url) => call('open:external', url),
   app: {
     version: () => call('app:version'),
+    updateStatus: () => call('update:status'),
+    checkForUpdate: () => call('update:check'),
+    installUpdate: () => call('update:install'),
+    onUpdate: on('update:state'),
     quit: () => call('app:quit')
   },
   yt: {

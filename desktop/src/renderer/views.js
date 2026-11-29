@@ -430,6 +430,17 @@ Views.settings = () => {
         row('Start with Windows', 'Opens in the system tray when you sign in to Windows', switchEl(s.startWithWindows, 'Start with Windows', set('startWithWindows'))),
         row('Keep playing when closed', 'The close button hides Sydify in the tray', switchEl(s.closeToTray, 'Keep playing when closed', set('closeToTray'))),
         row('Song change pop-up', 'A Windows notification for each new song while the window is in the background', switchEl(s.songPopup, 'Song change pop-up', set('songPopup'))),
+        h('div.setrow',
+          h('div.lab', h('b', 'Automatic updates'), h('span.update-line', updateText())),
+          App.update.state === 'ready'
+            ? h('button.btn.mint', { on: { click: () => restartToUpdate() } }, 'Restart')
+            : h('button.btn', { disabled: !App.update.available || s.autoUpdate === false, on: { click: async () => {
+              App.update = { ...App.update, state: 'checking' };
+              renderUpdate();
+              try { App.update = { ...App.update, ...(await syd.app.checkForUpdate()) }; } catch (e) { App.update = { ...App.update, state: 'error' }; }
+              renderUpdate();
+            } } }, 'Check now'),
+          switchEl(s.autoUpdate !== false, 'Automatic updates', (v) => { set('autoUpdate')(v); App.update = { ...App.update, enabled: v }; renderUpdate(); })),
         row('Downloads folder', App.downloadDir || 'Music\\Sydify', h('button.btn', { on: { click: async () => { App.downloadDir = await syd.dl.chooseFolder(); App.reload(); } } }, 'Change'))))));
   return page;
 };

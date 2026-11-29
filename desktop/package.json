@@ -13,6 +13,7 @@
     "pack": "electron-builder --win dir"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "youtubei.js": "^18.3.0"
   },
   "devDependencies": {
@@ -25,11 +26,19 @@
     "appId": "com.sydtube.sydify",
     "productName": "Sydify",
     "copyright": "Copyright (c) 2026 devsyd11. MIT License.",
-    "directories": { "output": "dist" },
-    "files": ["src/**/*", "assets/**/*", "package.json"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
     "win": {
       "icon": "assets/icon.ico",
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "artifactName": "Sydify-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -40,6 +49,18 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Sydify",
       "uninstallDisplayName": "Sydify"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "devsyd11",
+        "repo": "sydify",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devsyd11/sydify.git"
   }
 }

@@ -9,6 +9,7 @@ import { Readable } from 'node:stream';
 import * as realYt from './yt.mjs';
 import * as demo from './demo.mjs';
 import * as store from './store.mjs';
+import * as updates from './updates.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -561,6 +562,15 @@ function registerIpc() {
     return win?.isFullScreen();
   });
   handle('app:version', () => app.getVersion());
+  handle('update:status', () => ({ ...updates.status(), version: updates.status().version, current: app.getVersion(), enabled: canUpdate() && store.get().settings.autoUpdate !== false, available: canUpdate() }));
+  handle('update:check', async () => {
+    if (!canUpdate()) return { state: 'unavailable' };
+    return updates.check();
+  });
+  handle('update:install', () => {
+    quitting = true;
+    return updates.install();
+  });
   handle('app:quit', () => {
     quitting = true;
     app.quit();
@@ -622,6 +632,7 @@ function registerIpc() {
     store.get().settings[key] = value;
     store.save();
     if (key === 'startWithWindows') app.setLoginItemSettings({ openAtLogin: !!value, args: ['--hidden'] });
+    if (key === 'autoUpdate' && canUpdate()) updates.schedule(!!value);
     return store.get().settings;
   });
   handle('store:toggleLike', (song) => store.toggleLike(song));
@@ -689,6 +700,11 @@ function migrateFromSydTubeMusic(ud) {
   } catch {}
 }
 
+// Updates come only to the installed app, not when running from source, in demo mode or in a test
+function canUpdate() {
+  return app.isPackaged && !DEMO && !process.env.SYD_SELFTEST && !process.env.SYD_SHOTS;
+}
+
 app.whenReady().then(async () => {
   const ud = app.getPath('userData');
   migrateFromSydTubeMusic(ud);
@@ -697,6 +713,9 @@ app.whenReady().then(async () => {
   registerIpc();
   createWindow();
   createTray();
+  if (canUpdate()) {
+    updates.start({ notify: (s) => win?.webContents.send('update:state', s), enabled: store.get().settings.autoUpdate !== false });
+  }
   try {
     await yt.init(ud, (auth) => win?.webContents.send('yt:auth', auth));
     markYtReady();

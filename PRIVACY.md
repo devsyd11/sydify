@@ -18,6 +18,8 @@ Nothing about you is sent to the people who make Sydify.
 - **LRCLIB** (lrclib.net): the song title, artist, album and length, to find lyrics.
 - **SponsorBlock** (sponsor.ajay.app): the video ID of the song playing, to skip non-music parts of music videos.
 - **Image servers of YouTube and Google:** to show album art and artist photos.
+- **GitHub** (github.com): to check this project's releases for a newer version of Sydify, unless you turn off
+  automatic updates.
 
 ## Removing your data
 

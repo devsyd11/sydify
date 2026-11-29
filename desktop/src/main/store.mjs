@@ -6,6 +6,7 @@ import path from 'node:path';
 const DEFAULTS = {
   settings: {
     streamQuality: 'high',
+    autoUpdate: true,
     downloadQuality: 'high',
     downloadDir: '',
     normalize: true,

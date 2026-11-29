@@ -100,6 +100,18 @@ npm start          # run it
 npm run dist       # build desktop/dist/Sydify-Setup-<version>.exe
 ```
 
+## Updates and releases
+
+The installed app updates itself: it checks this repo's releases on start and every few hours, downloads a new version in
+the background and installs it when you restart Sydify. You can turn this off in **Settings → Automatic updates**.
+
+To release a new version:
+
+1. Push your changes.
+2. On GitHub, open **Releases → Draft a new release**, create a tag such as `v1.0.1` and publish it.
+3. The [Build installer](.github/workflows/release.yml) workflow builds `Sydify-Setup-1.0.1.exe` and attaches it to the
+   release, with the `latest.yml` file the updater reads. Installed copies pick it up within a few hours.
+
 ## Privacy
 
 Sydify has no accounts, servers, analytics or ads of its own. See [PRIVACY.md](PRIVACY.md).

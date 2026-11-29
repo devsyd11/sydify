@@ -1,0 +1,68 @@
+# Builds the Windows installer whenever a release is published, and attaches it to that release together with the
+# files the app's automatic updater reads (latest.yml and the .blockmap). The release's tag sets the version:
+# a release tagged v1.2.0 builds Sydify-Setup-1.2.0.exe.
+#
+# It can also be started by hand from the Actions tab ("Run workflow") for an existing release tag, for example to
+# rebuild an installer.
+name: Build installer
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build, for example v1.0.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: installer-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Set the version from the tag
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $version = $env:TAG -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+') { throw "The tag '$env:TAG' isn't a version like v1.2.3" }
+          npm version $version --no-git-tag-version --allow-same-version
+          Write-Host "Building Sydify $version"
+
+      - name: Install
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build the installer
+        working-directory: desktop
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Attach to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          overwrite_files: true
+          files: |
+            desktop/dist/Sydify-Setup-*.exe
+            desktop/dist/Sydify-Setup-*.exe.blockmap
+            desktop/dist/latest.yml
