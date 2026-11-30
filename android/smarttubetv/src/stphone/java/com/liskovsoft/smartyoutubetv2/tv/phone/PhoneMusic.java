@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.tv.phone;
 
 import android.os.SystemClock;
 
+import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
+
 /**
  * Whether what's being opened is music: songs opened from the Music page (or a playlist opened from it) play in the
  * music player (PhoneMusicPlayer), anything opened elsewhere in the usual video player.
@@ -35,6 +37,9 @@ final class PhoneMusic {
 
     /** A Music tap just happened (a playlist page opening from the Music page) */
     static boolean isMusicTapRecent() {
+        if (BuildConfig.SYDIFY) {
+            return true; // Sydify: everything is music
+        }
         return sClickIsMusic && SystemClock.elapsedRealtime() - sClickAt < FRESH_MS;
     }
 
@@ -43,6 +48,10 @@ final class PhoneMusic {
      * plays on in the same way)
      */
     static Boolean consumeChoice() {
+        if (BuildConfig.SYDIFY) {
+            sConsumed = true;
+            return true; // Sydify: always the music player, however long the song takes to start
+        }
         if (sConsumed || SystemClock.elapsedRealtime() - sClickAt > FRESH_MS) {
             return null;
         }
@@ -67,6 +76,9 @@ final class PhoneMusic {
 
     /** Music now: a tap on the Music page (or a music search) just now, or the music player on */
     static boolean wantsMusic() {
+        if (BuildConfig.SYDIFY) {
+            return true;
+        }
         boolean fresh = !sConsumed && SystemClock.elapsedRealtime() - sClickAt < FRESH_MS;
         return fresh ? sClickIsMusic : sMusicMode;
     }

@@ -938,6 +938,9 @@ public class PhonePlaybackActivity extends PlaybackActivity implements PhonePlay
     // endregion
 
     private static boolean isShort(Video video) {
+        if (com.liskovsoft.smartyoutubetv2.tv.BuildConfig.SYDIFY) {
+            return false; // Sydify: an upright music video is still a song, in the music player
+        }
         return video != null && (video.isShorts || video.belongsToShorts() || PhoneShortsQueue.contains(video)
                 || PhoneShortsDetect.isPortraitVideo(video.videoId));
     }

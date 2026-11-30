@@ -253,7 +253,7 @@ final class PhoneMusicPlayer {
         videoBg.setColor(0x33FFFFFF);
         video.setBackground(videoBg);
         video.setOnClickListener(v -> mHost.showVideo());
-        if (offline) video.setVisibility(View.GONE);
+        if (offline || com.liskovsoft.smartyoutubetv2.tv.BuildConfig.SYDIFY) video.setVisibility(View.GONE); // Sydify: songs only
         top.addView(video, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)));
         mColumn.addView(top);
 
