@@ -378,6 +378,18 @@ public class PhoneDownloadsActivity extends PhoneActivity {
         return items;
     }
 
+    /** The video ids of everything downloaded (off the main thread) */
+    static java.util.Set<String> downloadedIds(Context context) {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Item item : readLibrary(context.getApplicationContext())) {
+            PhoneDownloadDetails details = PhoneDownloadDetails.read(context, item.uri, item.title);
+            if (details.videoId != null) {
+                ids.add(details.videoId);
+            }
+        }
+        return ids;
+    }
+
     static void loadQueue(Context context, Kind kind, java.util.function.Consumer<List<Item>> callback) {
         Context app = context.getApplicationContext();
         LOADER.execute(() -> {

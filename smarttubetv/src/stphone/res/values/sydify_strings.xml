@@ -35,6 +35,13 @@
     <string name="sydify_queued">%1$s added to the queue</string>
     <string name="sydify_download">Download</string>
     <string name="sydify_downloads">Downloads</string>
+    <string name="sydify_download_all">Download all</string>
+    <string name="sydify_download_all_checking">Getting the songs ready to download…</string>
+    <string name="sydify_download_all_none">All these songs are downloaded already</string>
+    <string name="sydify_download_all_started">Downloading %1$d songs</string>
+    <string name="sydify_download_all_count">%1$d of %2$d</string>
+    <string name="sydify_download_all_done">%1$d songs saved, to play offline</string>
+    <string name="sydify_download_all_some_failed">%1$d songs saved. %2$d couldn\'t be downloaded</string>
     <string name="sydify_downloads_hint">Songs saved on this phone, to play offline</string>
     <string name="sydify_liked">Liked Songs</string>
     <string name="sydify_liked_hint">The songs you liked on YouTube Music</string>

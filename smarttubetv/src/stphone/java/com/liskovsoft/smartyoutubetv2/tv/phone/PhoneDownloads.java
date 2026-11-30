@@ -382,52 +382,195 @@ final class PhoneDownloads {
         Toast.makeText(app, R.string.phone_download_started, Toast.LENGTH_SHORT).show();
 
         QUEUE.execute(() -> {
-            File temp = null;
-            File soundTemp = null;
-            File remuxed = null;
             try {
-                temp = new File(app.getCacheDir(), "download_" + id + ".part");
-                long grandTotal = option.totalSize();
-                long downloaded = fetch(app, option.url, option.size, option.userAgent, temp, id, progress, 0, grandTotal);
-
-                File result = temp;
-                if (option.isMerged()) {
-                    soundTemp = new File(app.getCacheDir(), "download_" + id + ".audio.part");
-                    fetch(app, option.audioUrl, option.audioSize, option.userAgent, soundTemp, id, progress, downloaded, grandTotal);
-                    progress.setProgress(0, 0, true).setContentText(app.getString(R.string.phone_download_joining));
-                    notify(app, id, progress);
-                    remuxed = new File(app.getCacheDir(), "download_" + id + ".mp4");
-                    merge(temp, soundTemp, remuxed);
-                    result = remuxed;
-                } else if (option.audio) {
-                    remuxed = new File(app.getCacheDir(), "download_" + id + ".m4a");
-                    if (remuxAudio(temp, remuxed)) {
-                        result = remuxed;
-                    } else if (option.fromVideo) {
-                        throw new IOException("Couldn't take the sound out of the video file");
-                    }
-                }
-
-                String name = fileName(title) + (option.audio ? ".m4a" : ".mp4");
-                String mime = option.audio ? "audio/mp4" : "video/mp4";
-                save(app, result, name, mime, kind, details);
+                run(app, option, details, kind, id, progress);
                 done(app, id, title, kind);
             } catch (Exception e) {
                 Log.e(TAG, "Download failed: " + e);
                 failed(app, id, title);
-            } finally {
-                if (temp != null) {
-                    temp.delete();
-                }
-                if (soundTemp != null) {
-                    soundTemp.delete();
-                }
-                if (remuxed != null) {
-                    remuxed.delete();
-                }
             }
         });
     }
+
+    /** Downloads, converts and saves one file (on the download thread) */
+    private static void run(Context app, Option option, PhoneDownloadDetails details, Kind kind, int id,
+                            NotificationCompat.Builder progress) throws Exception {
+        String title = details.title;
+        File temp = null;
+        File soundTemp = null;
+        File remuxed = null;
+        try {
+            temp = new File(app.getCacheDir(), "download_" + id + ".part");
+            long grandTotal = option.totalSize();
+            long downloaded = fetch(app, option.url, option.size, option.userAgent, temp, id, progress, 0, grandTotal);
+
+            File result = temp;
+            if (option.isMerged()) {
+                soundTemp = new File(app.getCacheDir(), "download_" + id + ".audio.part");
+                fetch(app, option.audioUrl, option.audioSize, option.userAgent, soundTemp, id, progress, downloaded, grandTotal);
+                progress.setProgress(0, 0, true).setContentText(app.getString(R.string.phone_download_joining));
+                notify(app, id, progress);
+                remuxed = new File(app.getCacheDir(), "download_" + id + ".mp4");
+                merge(temp, soundTemp, remuxed);
+                result = remuxed;
+            } else if (option.audio) {
+                remuxed = new File(app.getCacheDir(), "download_" + id + ".m4a");
+                if (remuxAudio(temp, remuxed)) {
+                    result = remuxed;
+                } else if (option.fromVideo) {
+                    throw new IOException("Couldn't take the sound out of the video file");
+                }
+            }
+
+            String name = fileName(title) + (option.audio ? ".m4a" : ".mp4");
+            String mime = option.audio ? "audio/mp4" : "video/mp4";
+            save(app, result, name, mime, kind, details);
+        } finally {
+            if (temp != null) {
+                temp.delete();
+            }
+            if (soundTemp != null) {
+                soundTemp.delete();
+            }
+            if (remuxed != null) {
+                remuxed.delete();
+            }
+        }
+    }
+
+    // region Download all (Sydify)
+
+    /**
+     * Every song of a list as audio, one after another, with one notification that counts them. Songs already
+     * downloaded are skipped; a song YouTube won't send is skipped too, and the rest go on.
+     */
+    static void downloadAll(Activity activity, java.util.List<Video> songs, String listTitle) {
+        if (songs == null || songs.isEmpty()) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT < 29 && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_STORAGE);
+            Toast.makeText(activity, R.string.phone_download_storage, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Context app = activity.getApplicationContext();
+        java.util.List<Video> list = new java.util.ArrayList<>(songs);
+        String name = TextUtils.isEmpty(listTitle) ? app.getString(R.string.sydify_download_all) : listTitle;
+        int id = NEXT_ID.getAndIncrement();
+        createChannel(app);
+        Toast.makeText(app, R.string.sydify_download_all_checking, Toast.LENGTH_SHORT).show();
+
+        QUEUE.execute(() -> {
+            java.util.Set<String> saved = PhoneDownloadsActivity.downloadedIds(app);
+            java.util.List<Video> todo = new java.util.ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (Video v : list) {
+                if (v != null && !TextUtils.isEmpty(v.videoId) && !saved.contains(v.videoId) && seen.add(v.videoId)) {
+                    todo.add(v);
+                }
+            }
+            if (todo.isEmpty()) {
+                MAIN.post(() -> Toast.makeText(app, R.string.sydify_download_all_none, Toast.LENGTH_LONG).show());
+                return;
+            }
+            MAIN.post(() -> Toast.makeText(app, app.getString(R.string.sydify_download_all_started, todo.size()),
+                    Toast.LENGTH_SHORT).show());
+            int ok = 0;
+            int failed = 0;
+            for (int i = 0; i < todo.size(); i++) {
+                Video song = todo.get(i);
+                NotificationCompat.Builder progress = new NotificationCompat.Builder(app, CHANNEL)
+                        .setSmallIcon(android.R.drawable.stat_sys_download)
+                        .setContentTitle(name)
+                        .setSubText(app.getString(R.string.sydify_download_all_count, i + 1, todo.size()))
+                        .setContentText(firstText(song.getTitle(), song.videoId))
+                        .setOnlyAlertOnce(true)
+                        .setOngoing(true)
+                        .setSilent(true)
+                        .setProgress(0, 0, true);
+                notify(app, id, progress);
+                try {
+                    Object[] found = audioOption(app, song);
+                    if (found == null) {
+                        throw new IOException("No audio to download");
+                    }
+                    run(app, (Option) found[0], (PhoneDownloadDetails) found[1], Kind.MUSIC, id, progress);
+                    ok++;
+                } catch (Exception e) {
+                    Log.e(TAG, "Download all: " + song.videoId + ": " + e);
+                    failed++;
+                }
+            }
+            allDone(app, id, name, ok, failed);
+        });
+    }
+
+    /** The audio of a song to download, and its details ({option, details}), or null (on the download thread) */
+    private static Object[] audioOption(Context app, Video song) {
+        MediaItemFormatInfo formatInfo = null;
+        String userAgent = DefaultHeaders.APP_USER_AGENT;
+        try {
+            com.liskovsoft.youtubeapi.service.YouTubeDownloadService.DownloadInfo info =
+                    com.liskovsoft.youtubeapi.service.YouTubeDownloadService.getDownloadInfo(song.videoId);
+            if (info != null && info.formatInfo != null && audioFormat(info.formatInfo) != null) {
+                formatInfo = info.formatInfo;
+                userAgent = info.userAgent;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Download formats: " + e.getMessage());
+        }
+        if (formatInfo == null) {
+            try {
+                // No download client gave file links: what the player's answer has
+                formatInfo = YouTubeServiceManager.instance().getMediaItemService().getFormatInfoObserve(song.videoId).blockingFirst();
+                userAgent = DefaultHeaders.APP_USER_AGENT;
+            } catch (Exception e) {
+                Log.e(TAG, "Format info: " + e.getMessage());
+                return null;
+            }
+        }
+        if (formatInfo == null || formatInfo.isLive() || formatInfo.isUnplayable()) {
+            return null;
+        }
+        String label = app.getString(R.string.phone_download_audio);
+        Option option;
+        MediaFormat audio = audioFormat(formatInfo);
+        if (audio != null) {
+            option = new Option(true, audio.getUrl(), parseSize(audio.getClen()), label);
+        } else {
+            Option video = videoOption(app, formatInfo);
+            if (video == null) {
+                return null;
+            }
+            option = new Option(true, video.url, -1, label); // the sound of the 360p file
+            option.fromVideo = true;
+        }
+        option.userAgent = userAgent;
+        String title = firstText(song.getTitleFull(), firstText(formatInfo.getTitle(), song.videoId));
+        PhoneDownloadDetails details = new PhoneDownloadDetails(title, firstText(formatInfo.getAuthor(), song.getAuthor()),
+                firstText(formatInfo.getDescription(), song.description), song.videoId);
+        return new Object[]{option, details};
+    }
+
+    private static void allDone(Context app, int id, String name, int ok, int failed) {
+        String text = failed == 0 ? app.getString(R.string.sydify_download_all_done, ok)
+                : app.getString(R.string.sydify_download_all_some_failed, ok, failed);
+        Intent open = new Intent(app, PhoneDownloadsActivity.class)
+                .putExtra(PhoneDownloadsActivity.EXTRA_KIND, Kind.MUSIC.name())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
+                .setSmallIcon(ok > 0 ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error)
+                .setContentTitle(name)
+                .setContentText(text)
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(app, id, open,
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        notify(app, id, builder);
+        MAIN.post(() -> Toast.makeText(app, text, Toast.LENGTH_LONG).show());
+    }
+
+    // endregion
 
     /**
      * The file in pieces (ranged requests), a few retries per piece. The progress counts from offset of grandTotal

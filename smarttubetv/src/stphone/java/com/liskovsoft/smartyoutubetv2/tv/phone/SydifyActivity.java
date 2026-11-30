@@ -626,6 +626,18 @@ public class SydifyActivity extends PhoneActivity {
         sheet.show();
     }
 
+    /** Download all on an album or playlist: every song, to play offline */
+    private void downloadAll(PageScreen owner) {
+        if (owner == null || owner.mPage == null) return;
+        List<Video> songs = new ArrayList<>();
+        for (Item t : owner.mPage.tracks) {
+            if (t.isSong()) songs.add(toVideo(t));
+        }
+        if (songs.isEmpty()) return;
+        askNotificationPermission(); // the progress shows in the notification shade
+        PhoneDownloads.downloadAll(this, songs, owner.mPage.title);
+    }
+
     private void openDownloads() {
         startActivity(new Intent(this, PhoneDownloadsActivity.class)
                 .putExtra(PhoneDownloadsActivity.EXTRA_KIND, "MUSIC"));
@@ -1911,6 +1923,11 @@ public class SydifyActivity extends PhoneActivity {
         View spacer = new View(this);
         buttons.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
         if (hasSongs) {
+            if (page.kind != SydifyMusic.ARTIST) {
+                View all = iconButton(R.drawable.ic_phone_download, () -> downloadAll(owner));
+                all.setContentDescription(getString(R.string.sydify_download_all));
+                buttons.addView(all, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            }
             buttons.addView(iconButton(R.drawable.ic_phone_mode_shuffle, () -> owner.play(true)), new LinearLayout.LayoutParams(dp(48), dp(48)));
             ImageView big = (ImageView) playButton(() -> {
                 com.google.android.exoplayer2.SimpleExoPlayer exo = PhonePlaybackActivity.currentExoPlayer();
