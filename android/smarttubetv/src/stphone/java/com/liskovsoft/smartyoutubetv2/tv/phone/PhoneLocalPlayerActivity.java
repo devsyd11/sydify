@@ -55,6 +55,8 @@ public class PhoneLocalPlayerActivity extends Activity implements PhoneMusicPlay
     private static final String EXTRA_SIZE = "size";
     private static final String EXTRA_ADDED = "added";
     private static final String EXTRA_DURATION = "duration";
+    /** Sydify: the files to play, in this order (a downloaded playlist, or shuffled), instead of all the music */
+    private static final String EXTRA_QUEUE = "queue";
     private static final String STATE_CURRENT = "current";
     private static final String STATE_POSITION = "position";
     private static final String STATE_PLAYING = "playing";
@@ -88,6 +90,16 @@ public class PhoneLocalPlayerActivity extends Activity implements PhoneMusicPlay
         }
         activity.startActivity(intent(activity, item), android.app.ActivityOptions.makeCustomAnimation(activity,
                 R.anim.phone_player_open_enter, R.anim.phone_hold).toBundle());
+    }
+
+    /** Plays this file, then the others of the queue in its order */
+    static void open(Activity activity, PhoneDownloadsActivity.Item item, java.util.ArrayList<String> queue) {
+        PlaybackView streaming = PlaybackPresenter.instance(activity).getView();
+        if (streaming != null) {
+            streaming.setPlayWhenReady(false);
+        }
+        activity.startActivity(intent(activity, item).putStringArrayListExtra(EXTRA_QUEUE, queue),
+                android.app.ActivityOptions.makeCustomAnimation(activity, R.anim.phone_player_open_enter, R.anim.phone_hold).toBundle());
     }
 
     private static Intent intent(Activity activity, Item item) {
@@ -141,7 +153,19 @@ public class PhoneLocalPlayerActivity extends Activity implements PhoneMusicPlay
         }
         bindItem();
         setFullscreen(mKind == Kind.SHORT || mFullscreen);
-        if (mKind != Kind.VIDEO) {
+        java.util.ArrayList<String> order = getIntent().getStringArrayListExtra(EXTRA_QUEUE);
+        if (order != null && !order.isEmpty()) {
+            PhoneDownloadsActivity.loadQueue(this, mKind, items -> {
+                java.util.Map<String, Item> byUri = new java.util.HashMap<>();
+                for (Item item : items) byUri.put(item.uri.toString(), item);
+                List<Item> ordered = new ArrayList<>();
+                for (String key : order) {
+                    Item item = byUri.get(key);
+                    if (item != null) ordered.add(item);
+                }
+                setQueue(ordered);
+            });
+        } else if (mKind != Kind.VIDEO) {
             PhoneDownloadsActivity.loadQueue(this, mKind, this::setQueue);
         } else if (mVideoOrientation != ActivityInfo.SCREEN_ORIENTATION_FULL_USER) {
             setRequestedOrientation(mVideoOrientation);

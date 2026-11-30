@@ -511,6 +511,7 @@ public class SydifyActivity extends PhoneActivity {
         Screen top = mStacks[mTab].peek();
         if (!(top instanceof PageScreen)) return;
         PageScreen page = (PageScreen) top;
+        refreshDownload(page);
         if (page.mBigPlay == null) return;
         com.google.android.exoplayer2.SimpleExoPlayer exo = PhonePlaybackActivity.currentExoPlayer();
         boolean playing = exo != null && exo.getPlayWhenReady() && pagePlaying(page);
@@ -626,6 +627,33 @@ public class SydifyActivity extends PhoneActivity {
         sheet.show();
     }
 
+    private static final java.util.concurrent.ExecutorService CHECKER = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /** The id a page's download is kept under: its YouTube id, or its title for a list without one */
+    private static String listId(PageScreen page) {
+        return page.mId != null ? page.mId : "title:" + (page.mPage != null ? page.mPage.title : "");
+    }
+
+    /** The download button of a page: start, stop (while downloading) or open Downloads (all saved) */
+    private void onDownloadButton(PageScreen owner) {
+        if (owner == null || owner.mPage == null) return;
+        if (PhoneDownloads.batch(listId(owner)) != null) {
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(R.string.sydify_download_stop_title)
+                    .setMessage(R.string.sydify_download_stop_message)
+                    .setNegativeButton(R.string.sydify_download_keep, null)
+                    .setPositiveButton(R.string.sydify_download_stop, (d, w) -> {
+                        PhoneDownloads.cancel(listId(owner));
+                        refreshDownload(owner);
+                    })
+                    .show();
+        } else if (Boolean.TRUE.equals(owner.mAllSaved)) {
+            openDownloads();
+        } else {
+            downloadAll(owner);
+        }
+    }
+
     /** Download all on an album or playlist: every song, to play offline */
     private void downloadAll(PageScreen owner) {
         if (owner == null || owner.mPage == null) return;
@@ -635,12 +663,122 @@ public class SydifyActivity extends PhoneActivity {
         }
         if (songs.isEmpty()) return;
         askNotificationPermission(); // the progress shows in the notification shade
-        PhoneDownloads.downloadAll(this, songs, owner.mPage.title);
+        PhoneDownloads.downloadAll(this, songs, owner.mPage.title, listId(owner), owner.mPage.thumb);
+        refreshDownload(owner);
+    }
+
+    /** Whether every song of the page is downloaded already (off the main thread), for its button */
+    private void checkSaved(PageScreen owner) {
+        if (owner == null || owner.mPage == null) return;
+        List<String> ids = new ArrayList<>();
+        for (Item t : owner.mPage.tracks) {
+            if (t.isSong() && t.videoId != null) ids.add(t.videoId);
+        }
+        android.content.Context app = getApplicationContext();
+        CHECKER.execute(() -> {
+            java.util.Set<String> saved = PhoneDownloadsActivity.downloadedIds(app);
+            boolean all = !ids.isEmpty() && saved.containsAll(ids);
+            mHandler.post(() -> {
+                owner.mAllSaved = all;
+                refreshDownload(owner);
+            });
+        });
+    }
+
+    private void refreshDownload(PageScreen page) {
+        ImageView b = page.mDownloadBtn;
+        if (b == null) return;
+        PhoneDownloads.Batch batch = PhoneDownloads.batch(listId(page));
+        String state;
+        if (batch != null) {
+            page.mWasDownloading = true;
+            state = batch.total < 0 ? "wait" : (batch.done + batch.failed) + "/" + batch.total;
+        } else {
+            if (page.mWasDownloading) {
+                page.mWasDownloading = false;
+                checkSaved(page); // just finished or stopped: saved in full?
+            }
+            state = Boolean.TRUE.equals(page.mAllSaved) ? "saved" : "idle";
+        }
+        if (state.equals(page.mDownloadShown)) return;
+        page.mDownloadShown = state;
+        if (batch != null) {
+            b.setImageDrawable(new DownloadRing(batch.total < 0 ? -1f : batch.fraction(), dp(2), MINT, LINE));
+            b.setImageTintList(null);
+            b.setContentDescription(getString(R.string.sydify_download_stop_title));
+        } else if ("saved".equals(state)) {
+            b.setImageResource(R.drawable.ic_phone_check);
+            b.setImageTintList(ColorStateList.valueOf(MINT));
+            b.setContentDescription(getString(R.string.sydify_downloaded));
+        } else {
+            b.setImageResource(R.drawable.ic_phone_download);
+            b.setImageTintList(ColorStateList.valueOf(color(R.color.phone_text_2)));
+            b.setContentDescription(getString(R.string.sydify_download_all));
+        }
+    }
+
+    /** The download button while downloading: a ring that fills up, and a stop square in it */
+    private static final class DownloadRing extends android.graphics.drawable.Drawable {
+        private final float mFraction; // -1: starting
+        private final android.graphics.Paint mTrack = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint mArc = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint mStop = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final float mStroke;
+
+        DownloadRing(float fraction, int stroke, int color, int track) {
+            mFraction = fraction;
+            mStroke = stroke;
+            mTrack.setStyle(android.graphics.Paint.Style.STROKE);
+            mTrack.setStrokeWidth(stroke);
+            mTrack.setColor(track);
+            mArc.setStyle(android.graphics.Paint.Style.STROKE);
+            mArc.setStrokeWidth(stroke);
+            mArc.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            mArc.setColor(color);
+            mStop.setColor(color);
+        }
+
+        @Override
+        public void draw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+            android.graphics.Rect r = getBounds();
+            float size = Math.min(r.width(), r.height());
+            float cx = r.exactCenterX();
+            float cy = r.exactCenterY();
+            float radius = size / 2f - mStroke;
+            android.graphics.RectF oval = new android.graphics.RectF(cx - radius, cy - radius, cx + radius, cy + radius);
+            canvas.drawOval(oval, mTrack);
+            float sweep = mFraction < 0 ? 40f : Math.max(12f, 360f * mFraction);
+            canvas.drawArc(oval, -90f, sweep, false, mArc);
+            float half = size * 0.15f;
+            canvas.drawRoundRect(new android.graphics.RectF(cx - half, cy - half, cx + half, cy + half), mStroke, mStroke, mStop);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return 72;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return 72;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter filter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
     }
 
     private void openDownloads() {
-        startActivity(new Intent(this, PhoneDownloadsActivity.class)
-                .putExtra(PhoneDownloadsActivity.EXTRA_KIND, "MUSIC"));
+        SydifyDownloadsActivity.open(this);
     }
 
     // endregion
@@ -1138,6 +1276,10 @@ public class SydifyActivity extends PhoneActivity {
         private final TextView mBarTitle;
         private Page mPage;
         private ImageView mBigPlay; // the big Play / Pause of its header
+        private ImageView mDownloadBtn; // Download all: its icon, its progress ring while downloading, a check when saved
+        private String mDownloadShown; // what the button shows now ("idle", "saved", or the progress)
+        private Boolean mAllSaved; // every song is downloaded (null until checked)
+        private boolean mWasDownloading;
         private boolean mLoadingMore;
 
         PageScreen(String id, String params, String title, String thumb, int kind) {
@@ -1924,9 +2066,12 @@ public class SydifyActivity extends PhoneActivity {
         buttons.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
         if (hasSongs) {
             if (page.kind != SydifyMusic.ARTIST) {
-                View all = iconButton(R.drawable.ic_phone_download, () -> downloadAll(owner));
+                ImageView all = iconButton(R.drawable.ic_phone_download, () -> onDownloadButton(owner));
                 all.setContentDescription(getString(R.string.sydify_download_all));
+                owner.mDownloadBtn = all;
+                owner.mDownloadShown = null;
                 buttons.addView(all, new LinearLayout.LayoutParams(dp(48), dp(48)));
+                checkSaved(owner);
             }
             buttons.addView(iconButton(R.drawable.ic_phone_mode_shuffle, () -> owner.play(true)), new LinearLayout.LayoutParams(dp(48), dp(48)));
             ImageView big = (ImageView) playButton(() -> {

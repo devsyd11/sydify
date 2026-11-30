@@ -28,7 +28,8 @@ final class PhoneDownloadDetails {
 
     void save(Context context, Uri uri) {
         try {
-            JSONObject data = new JSONObject().put("title", title).put("author", author).put("description", description);
+            JSONObject data = new JSONObject().put("title", title).put("author", author).put("description", description)
+                    .put("videoId", videoId);
             prefs(context).edit().putString(uri.toString(), data.toString()).apply();
         } catch (JSONException e) {
             Log.w("PhoneDownloads", "Could not record download details", e);
@@ -41,7 +42,8 @@ final class PhoneDownloadDetails {
             try {
                 JSONObject data = new JSONObject(value);
                 return new PhoneDownloadDetails(data.optString("title", fallbackTitle),
-                        data.optString("author"), data.optString("description"));
+                        data.optString("author"), data.optString("description"),
+                        data.has("videoId") && !data.isNull("videoId") ? data.optString("videoId") : null);
             } catch (JSONException ignored) {
                 // The file still opens using its name.
             }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sydify's Downloads -->
+<resources>
+    <plurals name="sydify_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="sydify_downloads_songs">
+        <item quantity="one">%1$d song · %2$s</item>
+        <item quantity="other">All songs · %1$d · %2$s</item>
+    </plurals>
+    <plurals name="sydify_delete_list_message">
+        <item quantity="one">Its song is deleted from this phone. It stays on YouTube Music.</item>
+        <item quantity="other">Its %d songs are deleted from this phone (songs another downloaded playlist has stay). They stay on YouTube Music.</item>
+    </plurals>
+    <plurals name="sydify_deleted">
+        <item quantity="one">%d song deleted</item>
+        <item quantity="other">%d songs deleted</item>
+    </plurals>
+</resources>

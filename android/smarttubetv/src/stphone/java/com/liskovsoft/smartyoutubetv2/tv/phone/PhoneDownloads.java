@@ -440,12 +440,71 @@ final class PhoneDownloads {
 
     // region Download all (Sydify)
 
+    /** A list being downloaded: what the page's button and the notification show */
+    static final class Batch {
+        final String listId;
+        final int id;
+        volatile int total = -1; // -1 while the songs already saved are being looked up
+        volatile int done;
+        volatile int failed;
+        volatile boolean cancelled;
+
+        Batch(String listId, int id) {
+            this.listId = listId;
+            this.id = id;
+        }
+
+        /** 0..1 of the songs handled so far */
+        float fraction() {
+            return total > 0 ? (done + failed) / (float) total : 0f;
+        }
+    }
+
+    private static final java.util.Map<String, Batch> BATCHES = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Notification ids of downloads to stop: the running file stops at its next piece */
+    private static final java.util.Set<Integer> CANCELLED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final String ACTION_CANCEL = "com.liskovsoft.smartyoutubetv2.tv.phone.CANCEL_DOWNLOAD_ALL";
+    private static final String EXTRA_LIST = "list";
+    private static boolean sReceiver;
+
+    /** The list's download, while it's waiting or running; null otherwise */
+    static Batch batch(String listId) {
+        return listId != null ? BATCHES.get(listId) : null;
+    }
+
+    /** Stops a list's download: the song being saved stops, the ones saved stay */
+    static void cancel(String listId) {
+        Batch batch = batch(listId);
+        if (batch != null) {
+            batch.cancelled = true;
+            CANCELLED.add(batch.id);
+        }
+    }
+
+    private static synchronized void listenForCancel(Context app) {
+        if (sReceiver) return;
+        sReceiver = true;
+        android.content.BroadcastReceiver receiver = new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                cancel(intent.getStringExtra(EXTRA_LIST));
+            }
+        };
+        android.content.IntentFilter filter = new android.content.IntentFilter(ACTION_CANCEL);
+        if (Build.VERSION.SDK_INT >= 33) {
+            app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            app.registerReceiver(receiver, filter);
+        }
+    }
+
     /**
-     * Every song of a list as audio, one after another, with one notification that counts them. Songs already
-     * downloaded are skipped; a song YouTube won't send is skipped too, and the rest go on.
+     * Every song of a list as audio, one after another, with one notification that counts them (and a Cancel button).
+     * The list is kept as a downloaded playlist (SydifyOffline). Songs already downloaded are skipped; a song YouTube
+     * won't send is skipped too, and the rest go on.
      */
-    static void downloadAll(Activity activity, java.util.List<Video> songs, String listTitle) {
-        if (songs == null || songs.isEmpty()) {
+    static void downloadAll(Activity activity, java.util.List<Video> songs, String listTitle, String listId, String thumb) {
+        if (songs == null || songs.isEmpty() || TextUtils.isEmpty(listId) || batch(listId) != null) {
             return;
         }
         if (Build.VERSION.SDK_INT < 29 && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -457,53 +516,95 @@ final class PhoneDownloads {
         Context app = activity.getApplicationContext();
         java.util.List<Video> list = new java.util.ArrayList<>(songs);
         String name = TextUtils.isEmpty(listTitle) ? app.getString(R.string.sydify_download_all) : listTitle;
-        int id = NEXT_ID.getAndIncrement();
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (Video v : list) {
+            if (v != null && !TextUtils.isEmpty(v.videoId) && !ids.contains(v.videoId)) ids.add(v.videoId);
+        }
+        SydifyOffline.save(app, listId, name, thumb, ids);
+        Batch batch = new Batch(listId, NEXT_ID.getAndIncrement());
+        BATCHES.put(listId, batch);
+        int id = batch.id;
         createChannel(app);
+        listenForCancel(app);
         Toast.makeText(app, R.string.sydify_download_all_checking, Toast.LENGTH_SHORT).show();
+        PendingIntent cancel = PendingIntent.getBroadcast(app, id,
+                new Intent(ACTION_CANCEL).setPackage(app.getPackageName()).putExtra(EXTRA_LIST, listId),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         QUEUE.execute(() -> {
-            java.util.Set<String> saved = PhoneDownloadsActivity.downloadedIds(app);
-            java.util.List<Video> todo = new java.util.ArrayList<>();
-            java.util.Set<String> seen = new java.util.HashSet<>();
-            for (Video v : list) {
-                if (v != null && !TextUtils.isEmpty(v.videoId) && !saved.contains(v.videoId) && seen.add(v.videoId)) {
-                    todo.add(v);
-                }
-            }
-            if (todo.isEmpty()) {
-                MAIN.post(() -> Toast.makeText(app, R.string.sydify_download_all_none, Toast.LENGTH_LONG).show());
-                return;
-            }
-            MAIN.post(() -> Toast.makeText(app, app.getString(R.string.sydify_download_all_started, todo.size()),
-                    Toast.LENGTH_SHORT).show());
             int ok = 0;
             int failed = 0;
-            for (int i = 0; i < todo.size(); i++) {
-                Video song = todo.get(i);
-                NotificationCompat.Builder progress = new NotificationCompat.Builder(app, CHANNEL)
-                        .setSmallIcon(android.R.drawable.stat_sys_download)
-                        .setContentTitle(name)
-                        .setSubText(app.getString(R.string.sydify_download_all_count, i + 1, todo.size()))
-                        .setContentText(firstText(song.getTitle(), song.videoId))
-                        .setOnlyAlertOnce(true)
-                        .setOngoing(true)
-                        .setSilent(true)
-                        .setProgress(0, 0, true);
-                notify(app, id, progress);
-                try {
-                    Object[] found = audioOption(app, song);
-                    if (found == null) {
-                        throw new IOException("No audio to download");
+            int total = 0;
+            try {
+                if (batch.cancelled) {
+                    return;
+                }
+                java.util.Set<String> saved = PhoneDownloadsActivity.downloadedIds(app);
+                java.util.List<Video> todo = new java.util.ArrayList<>();
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                for (Video v : list) {
+                    if (v != null && !TextUtils.isEmpty(v.videoId) && !saved.contains(v.videoId) && seen.add(v.videoId)) {
+                        todo.add(v);
                     }
-                    run(app, (Option) found[0], (PhoneDownloadDetails) found[1], Kind.MUSIC, id, progress);
-                    ok++;
-                } catch (Exception e) {
-                    Log.e(TAG, "Download all: " + song.videoId + ": " + e);
-                    failed++;
+                }
+                total = todo.size();
+                batch.total = total;
+                if (todo.isEmpty()) {
+                    MAIN.post(() -> Toast.makeText(app, R.string.sydify_download_all_none, Toast.LENGTH_LONG).show());
+                    return;
+                }
+                MAIN.post(() -> Toast.makeText(app, app.getString(R.string.sydify_download_all_started, todo.size()),
+                        Toast.LENGTH_SHORT).show());
+                for (int i = 0; i < todo.size() && !batch.cancelled; i++) {
+                    Video song = todo.get(i);
+                    NotificationCompat.Builder progress = new NotificationCompat.Builder(app, CHANNEL)
+                            .setSmallIcon(android.R.drawable.stat_sys_download)
+                            .setContentTitle(name)
+                            .setSubText(app.getString(R.string.sydify_download_all_count, i + 1, todo.size()))
+                            .setContentText(firstText(song.getTitle(), song.videoId))
+                            .setOnlyAlertOnce(true)
+                            .setOngoing(true)
+                            .setSilent(true)
+                            .setProgress(0, 0, true)
+                            .addAction(android.R.drawable.ic_menu_close_clear_cancel, app.getString(R.string.sydify_download_cancel), cancel);
+                    notify(app, id, progress);
+                    try {
+                        Object[] found = audioOption(app, song);
+                        if (found == null) {
+                            throw new IOException("No audio to download");
+                        }
+                        run(app, (Option) found[0], (PhoneDownloadDetails) found[1], Kind.MUSIC, id, progress);
+                        ok++;
+                        batch.done = ok;
+                    } catch (java.util.concurrent.CancellationException e) {
+                        break; // stopped: the song being saved is dropped
+                    } catch (Exception e) {
+                        Log.e(TAG, "Download all: " + song.videoId + ": " + e);
+                        failed++;
+                        batch.failed = failed;
+                    }
+                }
+            } finally {
+                BATCHES.remove(listId);
+                CANCELLED.remove(id);
+                if (batch.cancelled) {
+                    allStopped(app, id, name, ok);
+                } else if (total > 0) {
+                    allDone(app, id, name, ok, failed);
                 }
             }
-            allDone(app, id, name, ok, failed);
         });
+    }
+
+    private static void allStopped(Context app, int id, String name, int ok) {
+        String text = app.getString(R.string.sydify_download_all_stopped, ok);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(name)
+                .setContentText(text)
+                .setAutoCancel(true);
+        notify(app, id, builder);
+        MAIN.post(() -> Toast.makeText(app, text, Toast.LENGTH_SHORT).show());
     }
 
     /** The audio of a song to download, and its details ({option, details}), or null (on the download thread) */
@@ -556,8 +657,7 @@ final class PhoneDownloads {
     private static void allDone(Context app, int id, String name, int ok, int failed) {
         String text = failed == 0 ? app.getString(R.string.sydify_download_all_done, ok)
                 : app.getString(R.string.sydify_download_all_some_failed, ok, failed);
-        Intent open = new Intent(app, PhoneDownloadsActivity.class)
-                .putExtra(PhoneDownloadsActivity.EXTRA_KIND, Kind.MUSIC.name())
+        Intent open = new Intent(app, SydifyDownloadsActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
                 .setSmallIcon(ok > 0 ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error)
@@ -615,6 +715,9 @@ final class PhoneDownloads {
                         try (InputStream in = body.byteStream()) {
                             int read;
                             while ((read = in.read(buffer)) != -1) {
+                                if (CANCELLED.contains(id)) {
+                                    throw new java.util.concurrent.CancellationException(); // Download all was stopped
+                                }
                                 out.write(buffer, 0, read);
                                 received += read;
                                 long now = SystemClock.uptimeMillis();

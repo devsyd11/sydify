@@ -378,6 +378,13 @@ public class PhoneDownloadsActivity extends PhoneActivity {
         return items;
     }
 
+    /** The downloaded songs (music), newest first, on this thread */
+    static List<Item> musicLibrary(Context context) {
+        List<Item> items = readLibrary(context.getApplicationContext());
+        items.removeIf(item -> item.kind != Kind.MUSIC);
+        return items;
+    }
+
     /** The video ids of everything downloaded (off the main thread) */
     static java.util.Set<String> downloadedIds(Context context) {
         java.util.Set<String> ids = new java.util.HashSet<>();
