@@ -259,6 +259,14 @@ public class SydifyActivity extends PhoneActivity {
         if (top != null) {
             top.adapter.notifyDataSetChanged(); // the song playing now is lit up
         }
+        mHandler.removeCallbacks(mBigPlayTick);
+        mHandler.post(mBigPlayTick);
+    }
+
+    @Override
+    protected void onPause() {
+        mHandler.removeCallbacks(mBigPlayTick);
+        super.onPause();
     }
 
     @Override
@@ -432,6 +440,7 @@ public class SydifyActivity extends PhoneActivity {
 
     /** Plays these songs in order from the start one: they become the player's queue (Up next) */
     private void playList(List<Item> items, int start, String source, boolean shuffle) {
+        sPlayingFrom = source;
         List<Item> songs = new ArrayList<>();
         Item first = start >= 0 && start < items.size() ? items.get(start) : null;
         for (Item item : items) {
@@ -470,6 +479,7 @@ public class SydifyActivity extends PhoneActivity {
             video.playlistIndex = 0;
         }
         Playlist.instance().clear();
+        sPlayingFrom = null;
         start(video, item.title);
     }
 
@@ -478,6 +488,48 @@ public class SydifyActivity extends PhoneActivity {
         PhonePlaybackActivity.releaseDetachedPlayer();
         PlaybackPresenter.instance(this).openVideo(video);
     }
+
+    /** The title of the list the queue was started from (a page, a shelf), or null */
+    private static String sPlayingFrom;
+
+    /** This page's songs are playing: the queue came from it and the song now is one of its songs */
+    private boolean pagePlaying(PageScreen owner) {
+        if (owner == null || owner.mPage == null || !isPlaying() || sPlayingFrom == null
+                || !sPlayingFrom.equals(owner.mPage.title)) {
+            return false;
+        }
+        String id = playingId();
+        if (id == null) return false;
+        for (Item t : owner.mPage.tracks) {
+            if (id.equals(t.videoId)) return true;
+        }
+        return false;
+    }
+
+    /** The big button of the page in view: Pause while its songs play, Play otherwise */
+    private void refreshBigPlay() {
+        Screen top = mStacks[mTab].peek();
+        if (!(top instanceof PageScreen)) return;
+        PageScreen page = (PageScreen) top;
+        if (page.mBigPlay == null) return;
+        com.google.android.exoplayer2.SimpleExoPlayer exo = PhonePlaybackActivity.currentExoPlayer();
+        boolean playing = exo != null && exo.getPlayWhenReady() && pagePlaying(page);
+        Object shown = page.mBigPlay.getTag();
+        if (shown == null || (Boolean) shown != playing) {
+            page.mBigPlay.setTag(playing);
+            page.mBigPlay.setImageResource(playing ? R.drawable.ic_phone_pause : R.drawable.ic_phone_play);
+            page.mBigPlay.setContentDescription(getString(playing ? R.string.phone_mini_play_pause : R.string.phone_music_play));
+        }
+    }
+
+    /** Keeps the big button in step with the player (the mini player, notification and headphones change it too) */
+    private final Runnable mBigPlayTick = new Runnable() {
+        @Override
+        public void run() {
+            refreshBigPlay();
+            mHandler.postDelayed(this, 400);
+        }
+    };
 
     private boolean isPlaying() {
         Video current = PlaybackPresenter.instance(this).getVideo();
@@ -1073,6 +1125,7 @@ public class SydifyActivity extends PhoneActivity {
         private final FrameLayout mBar = new FrameLayout(SydifyActivity.this);
         private final TextView mBarTitle;
         private Page mPage;
+        private ImageView mBigPlay; // the big Play / Pause of its header
         private boolean mLoadingMore;
 
         PageScreen(String id, String params, String title, String thumb, int kind) {
@@ -1859,7 +1912,17 @@ public class SydifyActivity extends PhoneActivity {
         buttons.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
         if (hasSongs) {
             buttons.addView(iconButton(R.drawable.ic_phone_mode_shuffle, () -> owner.play(true)), new LinearLayout.LayoutParams(dp(48), dp(48)));
-            buttons.addView(playButton(() -> owner.play(false)), playParams());
+            ImageView big = (ImageView) playButton(() -> {
+                com.google.android.exoplayer2.SimpleExoPlayer exo = PhonePlaybackActivity.currentExoPlayer();
+                if (exo != null && pagePlaying(owner)) {
+                    exo.setPlayWhenReady(!exo.getPlayWhenReady()); // its songs are playing: pause or go on
+                } else {
+                    owner.play(false);
+                }
+                refreshBigPlay();
+            });
+            owner.mBigPlay = big;
+            buttons.addView(big, playParams());
         }
         v.addView(buttons);
     }
