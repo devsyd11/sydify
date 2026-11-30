@@ -170,6 +170,13 @@
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustPan|stateHidden" />
+        <!-- Sydify's Downloads: downloaded playlists and songs -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.tv.phone.SydifyDownloadsActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait" />
         <!-- You > Saved playlists -->
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.tv.phone.PhoneSavedPlaylistsActivity"
