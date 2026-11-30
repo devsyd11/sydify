@@ -87,7 +87,8 @@ final class PhoneDownloads {
         }
 
         String relativePath() {
-            String root = Environment.DIRECTORY_DOWNLOADS + "/SydTube/";
+            String root = Environment.DIRECTORY_DOWNLOADS
+                    + (com.liskovsoft.smartyoutubetv2.tv.BuildConfig.SYDIFY ? "/Sydify/" : "/SydTube/");
             return folder.isEmpty() ? root : root + folder + "/";
         }
     }
@@ -146,6 +147,10 @@ final class PhoneDownloads {
 
     static void showOptions(Activity activity, Video video, boolean shorts, boolean audioOnly) {
         if (video == null || TextUtils.isEmpty(video.videoId)) {
+            return;
+        }
+        if (com.liskovsoft.smartyoutubetv2.tv.BuildConfig.SYDIFY && (shorts || !audioOnly)) {
+            showOptions(activity, video, false, true); // Sydify saves songs only
             return;
         }
         if (Build.VERSION.SDK_INT < 29 && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)

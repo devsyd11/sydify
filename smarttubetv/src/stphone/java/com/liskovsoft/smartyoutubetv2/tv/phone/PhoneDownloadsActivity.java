@@ -64,7 +64,9 @@ import java.util.concurrent.Executors;
 public class PhoneDownloadsActivity extends PhoneActivity {
     static final String EXTRA_KIND = "download_kind";
     private static final String SCROLL_STATE = "download_scroll_";
-    private static final Kind[] KINDS = Kind.values();
+    /** Sydify: music only, so no tabs */
+    private static final Kind[] KINDS = com.liskovsoft.smartyoutubetv2.tv.BuildConfig.SYDIFY
+            ? new Kind[]{Kind.MUSIC} : Kind.values();
     private static final int REQUEST_DELETE = 4801;
     private static final ExecutorService LOADER = Executors.newSingleThreadExecutor();
 
@@ -199,6 +201,9 @@ public class PhoneDownloadsActivity extends PhoneActivity {
         select(readKind(savedInstanceState != null ? savedInstanceState.getString(EXTRA_KIND)
                 : getIntent().getStringExtra(EXTRA_KIND)), false);
         updateSelectedTab();
+        if (KINDS.length == 1) {
+            ((View) tabs.getParent()).setVisibility(View.GONE); // one list: no tab row
+        }
         mHandler.postDelayed(this::showLoading, 180);
     }
 
@@ -216,7 +221,7 @@ public class PhoneDownloadsActivity extends PhoneActivity {
     }
 
     private void select(Kind kind, boolean animate) {
-        mPager.setCurrentItem(pagerPosition(kind.ordinal()), animate && ValueAnimator.areAnimatorsEnabled());
+        mPager.setCurrentItem(pagerPosition(Math.max(0, java.util.Arrays.asList(KINDS).indexOf(kind))), animate && ValueAnimator.areAnimatorsEnabled());
     }
 
     private void updateSelectedTab() {
