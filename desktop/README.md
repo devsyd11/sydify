@@ -37,11 +37,15 @@ The installer isn't code-signed, so Windows shows an "unknown publisher" warning
 | --- | --- |
 | Window, tray, mini player, downloads, lyrics and the `sydaudio:` protocol that streams songs in 2 MB pieces | `src/main/main.mjs` |
 | YouTube Music: browsing, sign-in and the audio stream | `src/main/yt.mjs` (uses [YouTube.js](https://github.com/LuanRT/YouTube.js)) |
+| PO tokens for YouTube's web players, from YouTube's own check script in a hidden window | `src/main/potoken.mjs` |
 | Settings, liked songs, playlists and downloads list, kept in one JSON file in the app's data folder | `src/main/store.mjs` |
 | The window's screens, player and controls | `src/renderer/` |
 
-For playback the app asks YouTube the same way SydTube on Android does. When YouTube refuses without an account, it
-asks you to sign in. It never tries to get around YouTube's checks.
+For playback the app asks YouTube the same way SydTube on Android does: as one YouTube app after another (VR,
+visionOS, the TV apps, iOS, then the web players), starting with the one that worked last. For the web players it runs
+YouTube's own check script, unchanged, in a hidden window with no internet of its own, and sends the PO token it makes,
+as YouTube's website does. When YouTube still refuses without an account, it asks you to sign in. It never fakes or
+gets around YouTube's checks.
 
 ## Credits
 

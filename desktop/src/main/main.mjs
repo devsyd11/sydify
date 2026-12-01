@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import * as realYt from './yt.mjs';
+import * as poTokens from './potoken.mjs';
 import * as demo from './demo.mjs';
 import * as store from './store.mjs';
 import * as updates from './updates.mjs';
@@ -95,6 +96,7 @@ function createWindow() {
   });
   win.on('closed', () => {
     win = null;
+    poTokens.close(); // or its hidden window would keep the app open
   });
   // Links open in the browser, never inside the app
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -717,6 +719,7 @@ app.whenReady().then(async () => {
     updates.start({ notify: (s) => win?.webContents.send('update:state', s), enabled: store.get().settings.autoUpdate !== false });
   }
   try {
+    if (!DEMO) realYt.setPoTokens(poTokens);
     await yt.init(ud, (auth) => win?.webContents.send('yt:auth', auth));
     markYtReady();
     win?.webContents.send('yt:ready', yt.status());
@@ -728,6 +731,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   quitting = true;
+  poTokens.close();
   store.flush();
 });
 
