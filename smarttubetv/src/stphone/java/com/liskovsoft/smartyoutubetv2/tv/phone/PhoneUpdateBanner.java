@@ -64,7 +64,8 @@ final class PhoneUpdateBanner {
         title.setTypeface(PhoneUi.medium(title.getContext()));
         title.setTextColor(activity.getResources().getColor(R.color.phone_text));
         TextView subtitle = new TextView(activity);
-        subtitle.setText(activity.getString(R.string.phone_update_banner, build));
+        subtitle.setText(PhoneUpdater.SYDIFY ? activity.getString(R.string.sydify_update_banner, PhoneUpdater.versionName(build))
+                : activity.getString(R.string.phone_update_banner, build));
         subtitle.setTextSize(13);
         subtitle.setTextColor(activity.getResources().getColor(R.color.phone_text_2));
         texts.addView(title);
