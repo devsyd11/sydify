@@ -89,8 +89,9 @@ public class PhoneUpdateActivity extends PhoneActivity implements PhoneUpdater.I
 
         String version = PhoneUpdater.currentVersionName(this);
         int build = PhoneUpdater.currentBuild(this);
-        ((TextView) findViewById(R.id.phone_update_current)).setText(build > 0
-                ? getString(R.string.phone_update_current, build, version) : version);
+        ((TextView) findViewById(R.id.phone_update_current)).setText(PhoneUpdater.SYDIFY
+                ? getString(R.string.sydify_update_current, version)
+                : build > 0 ? getString(R.string.phone_update_current, build, version) : version);
 
         Switch notify = findViewById(R.id.phone_update_notify);
         notify.setChecked(PhoneUpdater.isNotifyEnabled(this));
@@ -289,7 +290,9 @@ public class PhoneUpdateActivity extends PhoneActivity implements PhoneUpdater.I
             case STATE_UP_TO_DATE:
                 setBadge(GREEN, R.drawable.ic_phone_check);
                 mTitle.setText(R.string.phone_update_none_title);
-                mSubtitle.setText(getString(R.string.phone_update_none_subtitle, mRelease != null ? mRelease.build : PhoneUpdater.currentBuild(this)));
+                int latest = mRelease != null ? mRelease.build : PhoneUpdater.currentBuild(this);
+                mSubtitle.setText(PhoneUpdater.SYDIFY ? getString(R.string.sydify_update_none_subtitle, PhoneUpdater.versionName(latest))
+                        : getString(R.string.phone_update_none_subtitle, latest));
                 setPrimary(getString(R.string.phone_update_check_again), true);
                 setSecondary(null);
                 break;
@@ -302,7 +305,9 @@ public class PhoneUpdateActivity extends PhoneActivity implements PhoneUpdater.I
                 break;
             case STATE_DOWNLOADING:
                 setBadge(accent, 0);
-                mTitle.setText(getString(R.string.phone_update_downloading_build, mRelease != null ? mRelease.build : 0));
+                int downloading = mRelease != null ? mRelease.build : 0;
+                mTitle.setText(PhoneUpdater.SYDIFY ? getString(R.string.sydify_update_downloading, PhoneUpdater.versionName(downloading))
+                        : getString(R.string.phone_update_downloading_build, downloading));
                 mSubtitle.setText(R.string.phone_update_downloading_subtitle);
                 setPrimary(null, false);
                 setSecondary(getString(android.R.string.cancel));
@@ -337,7 +342,8 @@ public class PhoneUpdateActivity extends PhoneActivity implements PhoneUpdater.I
     }
 
     private String releaseLine(String size) {
-        StringBuilder line = new StringBuilder(getString(R.string.phone_update_build, mRelease.build));
+        StringBuilder line = new StringBuilder(PhoneUpdater.SYDIFY ? getString(R.string.sydify_update_build, PhoneUpdater.versionName(mRelease.build))
+                : getString(R.string.phone_update_build, mRelease.build));
         if (mRelease.publishedAt > 0) {
             line.append("  ·  ").append(DateUtils.getRelativeTimeSpanString(mRelease.publishedAt,
                     System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));

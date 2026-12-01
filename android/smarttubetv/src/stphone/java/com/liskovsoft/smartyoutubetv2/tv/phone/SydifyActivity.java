@@ -261,6 +261,7 @@ public class SydifyActivity extends PhoneActivity {
         }
         mHandler.removeCallbacks(mBigPlayTick);
         mHandler.post(mBigPlayTick);
+        PhoneUpdater.checkInBackground(this); // a new Sydify: its card, at most every few hours
     }
 
     @Override
@@ -624,6 +625,12 @@ public class SydifyActivity extends PhoneActivity {
             sheet.dismiss();
             openDownloads();
         });
+        if (PhoneUpdater.ENABLED) {
+            sheet.addRow(R.drawable.ic_phone_update, getString(R.string.phone_update_check), null, false, () -> {
+                sheet.dismiss();
+                PhoneUpdater.open(this);
+            });
+        }
         sheet.show();
     }
 

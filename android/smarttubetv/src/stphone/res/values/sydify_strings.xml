@@ -36,6 +36,11 @@
     <string name="sydify_download">Download</string>
     <string name="sydify_downloads">Downloads</string>
     <string name="sydify_download_all">Download all</string>
+    <string name="sydify_update_banner">Sydify %1$s is ready to install</string>
+    <string name="sydify_update_current">Version %1$s</string>
+    <string name="sydify_update_none_subtitle">Sydify %1$s is the latest version.</string>
+    <string name="sydify_update_downloading">Downloading Sydify %1$s</string>
+    <string name="sydify_update_build">Sydify %1$s</string>
     <string name="sydify_download_cancel">Cancel</string>
     <string name="sydify_download_all_stopped">Stopped. %1$d songs saved</string>
     <string name="sydify_download_stop_title">Stop downloading?</string>

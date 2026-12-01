@@ -42,9 +42,14 @@ import java.util.regex.Pattern;
  * Release tags are build-N and the app's version code is BASE_VERSION_CODE + N (see smarttubetv/build.gradle).
  */
 final class PhoneUpdater {
-    /** SydTube: no release feed of its own, so the updater stays off */
-    static final boolean ENABLED = false;
-    static final String REPO = "shreyas-bangera/streamtube";
+    /**
+     * Sydify updates from its own releases (devsyd11/sydify, tags vX.Y.Z, APKs Sydify-Android-X.Y.Z-arm64.apk and
+     * -arm32.apk). Its "build" numbers here are its version as one number, major * 10000 + minor * 100 + patch.
+     */
+    static final boolean SYDIFY = com.liskovsoft.smartyoutubetv2.tv.BuildConfig.SYDIFY;
+    /** SydTube: no release feed of its own, so the updater stays off; Sydify: on */
+    static final boolean ENABLED = SYDIFY;
+    static final String REPO = SYDIFY ? "devsyd11/sydify" : "shreyas-bangera/streamtube";
     private static final String TAG = "PhoneUpdater";
     /**
      * SydTube Beta (its own app, com.sydtube.phone.beta): follows the one "beta" pre-release, which every push to
@@ -58,6 +63,8 @@ final class PhoneUpdater {
     // The arm64 APK also goes out as SmartTube-Phone-arm64.apk for old builds.
     private static final String APK_ARCH = deviceArch();
     private static final String APK_NAME = (BETA ? "SydTube-Beta-" : "SydTube-") + APK_ARCH + ".apk";
+    /** Sydify's releases have arm64 and arm32 APKs only */
+    private static final String SYDIFY_ARCH = "arm64".equals(APK_ARCH) ? "arm64" : "arm32";
     private static final int BASE_VERSION_CODE = 2462;
     private static final String ACTION_INSTALL_STATUS = "com.sydtube.phone.INSTALL_STATUS";
 
@@ -122,6 +129,9 @@ final class PhoneUpdater {
 
     /** Build number of the installed app (0 for local builds) */
     static int currentBuild(Context context) {
+        if (SYDIFY) {
+            return versionNumber(currentVersionName(context));
+        }
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
             long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
@@ -129,6 +139,25 @@ final class PhoneUpdater {
         } catch (PackageManager.NameNotFoundException e) {
             return 0;
         }
+    }
+
+    /** "1.2.3" (or "v1.2.3") as 10203; 0 when it isn't a version */
+    static int versionNumber(String version) {
+        Matcher m = version != null ? Pattern.compile("^v?(\\d+)\\.(\\d+)\\.(\\d+)").matcher(version.trim()) : null;
+        if (m == null || !m.find()) {
+            return 0;
+        }
+        return Integer.parseInt(m.group(1)) * 10000 + Math.min(99, Integer.parseInt(m.group(2))) * 100
+                + Math.min(99, Integer.parseInt(m.group(3)));
+    }
+
+    /** 10203 as "1.2.3" */
+    static String versionName(int number) {
+        return (number / 10000) + "." + (number / 100 % 100) + "." + (number % 100);
+    }
+
+    private static String sydifyApkUrl(String version) {
+        return "https://github.com/" + REPO + "/releases/download/v" + version + "/Sydify-Android-" + version + "-" + SYDIFY_ARCH + ".apk";
     }
 
     static String currentVersionName(Context context) {
@@ -414,6 +443,16 @@ final class PhoneUpdater {
         try {
             connection.getResponseCode();
             String location = connection.getHeaderField("Location");
+            if (SYDIFY) {
+                Matcher tag = location != null ? Pattern.compile("/tag/v(\\d+\\.\\d+\\.\\d+)").matcher(location) : null;
+                if (tag == null || !tag.find()) {
+                    return null;
+                }
+                Release release = new Release();
+                release.build = versionNumber(tag.group(1));
+                release.apkUrl = sydifyApkUrl(tag.group(1));
+                return release;
+            }
             Matcher matcher = location != null ? Pattern.compile("/tag/build-(\\d+)").matcher(location) : null;
             if (matcher == null || !matcher.find()) {
                 return null;
@@ -445,6 +484,30 @@ final class PhoneUpdater {
         JSONObject json = new JSONObject(body);
         String tag = json.optString("tag_name", "");
         Release release = new Release();
+        if (SYDIFY) {
+            release.build = versionNumber(tag);
+            if (release.build == 0) {
+                return null;
+            }
+            String version = versionName(release.build);
+            String wanted = "Sydify-Android-" + version + "-" + SYDIFY_ARCH + ".apk";
+            JSONArray files = json.optJSONArray("assets");
+            if (files != null) {
+                for (int i = 0; i < files.length(); i++) {
+                    JSONObject asset = files.getJSONObject(i);
+                    if (wanted.equals(asset.optString("name"))) {
+                        release.apkUrl = asset.optString("browser_download_url");
+                        release.size = asset.optLong("size", 0);
+                    }
+                }
+            }
+            if (TextUtils.isEmpty(release.apkUrl)) {
+                return null; // no Android APK in this release (yet): nothing to offer
+            }
+            release.publishedAt = parseDate(json.optString("published_at", ""));
+            parseNotes(json.optString("body", ""), release.notes);
+            return release;
+        }
         if (BETA) {
             // "SydTube Beta 32.72-beta-12": the beta build's number (its version code is BASE_VERSION_CODE + it)
             Matcher matcher = Pattern.compile("beta-(\\d+)").matcher(json.optString("name", ""));
@@ -505,8 +568,18 @@ final class PhoneUpdater {
         if (TextUtils.isEmpty(body)) {
             return;
         }
+        // Sydify: a release has Windows and Android notes; keep the Android part when there is one
+        boolean sections = SYDIFY && body.matches("(?s).*(^|\\n)#+[^\\n]*Android.*");
+        boolean inAndroid = !sections;
         for (String line : body.split("\\r?\\n")) {
             String trimmed = line.trim();
+            if (sections && trimmed.startsWith("#")) {
+                inAndroid = trimmed.contains("Android");
+                continue;
+            }
+            if (!inAndroid) {
+                continue;
+            }
             if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
                 String note = trimmed.substring(2).trim();
                 if (!note.isEmpty() && notes.size() < 30) {
