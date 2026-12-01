@@ -1,7 +1,7 @@
 {
   "name": "sydify",
   "productName": "Sydify",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sydify for Windows: music from YouTube Music",
   "main": "src/main/main.mjs",
   "author": "devsyd11",

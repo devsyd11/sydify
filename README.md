@@ -52,7 +52,7 @@
 
 **Needs:** Windows 10 or 11, 64-bit.
 
-**Install:** download `Sydify-Setup-1.0.0.exe` from [Releases](https://github.com/devsyd11/sydify/releases/latest) and run
+**Install:** download `Sydify-Setup-1.0.1.exe` from [Releases](https://github.com/devsyd11/sydify/releases/latest) and run
 it. The installer isn't code-signed yet, so Windows shows an "unknown publisher" warning: choose **More info**, then
 **Run anyway**.
 
@@ -151,9 +151,10 @@ To release a new version:
 2. On GitHub, open **Releases → Draft a new release**, create a tag such as `v1.0.1` and publish it.
 3. The [Build installer](.github/workflows/release.yml) workflow builds `Sydify-Setup-1.0.1.exe` and attaches it to the
    release, with the `latest.yml` file the updater reads. Installed copies pick it up within a few hours.
-4. The same workflow builds the Android app and attaches `Sydify-Android-1.0.1-arm64.apk` and `-arm32.apk`. Before
-   tagging, raise `versionName` and `versionCode` of `stsydify` in `android/smarttubetv/build.gradle` (the job stops if
-   `versionName` isn't the tag's version). It signs them with the key in the repository secrets
+4. The same workflow builds the Android app and attaches `Sydify-Android-<version>-arm64.apk` and `-arm32.apk`. The
+   Android app has its own version: when it changed, raise `versionName` and `versionCode` of `stsydify` in
+   `android/smarttubetv/build.gradle` before tagging, or phones won't offer it as an update. It signs them with the key in
+   the repository secrets
    `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`: always the same
    key, or phones won't install the new version as an update.
 

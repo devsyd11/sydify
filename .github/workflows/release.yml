@@ -2,9 +2,11 @@
 # files the app's automatic updater reads (latest.yml and the .blockmap). The release's tag sets the version:
 # a release tagged v1.2.0 builds Sydify-Setup-1.2.0.exe.
 #
-# It also builds the Android app (android/, the stsydify build) and attaches Sydify-Android-1.2.0-arm64.apk and
-# -arm32.apk. Its version is set in android/smarttubetv/build.gradle (stsydify's versionName and versionCode): the job
-# stops if versionName isn't the tag's version. The APKs are signed with the key in these repository secrets:
+# It also builds the Android app (android/, the stsydify build) and attaches Sydify-Android-<version>-arm64.apk and
+# -arm32.apk. The Android app has its own version, set in android/smarttubetv/build.gradle (stsydify's versionName and
+# versionCode), so a release can carry a new Windows version and the same or a new Android one. Raise both when the
+# Android app changes, or phones won't offer it as an update. The APKs are signed with the key in these repository
+# secrets:
 #   ANDROID_KEYSTORE_BASE64   the .p12 key file, base64-encoded
 #   ANDROID_KEYSTORE_PASSWORD its password
 #   ANDROID_KEY_ALIAS         the key's alias
@@ -86,15 +88,15 @@ jobs:
         with:
           ref: ${{ env.TAG }}
 
-      - name: Check the version
+      - name: Read the Android version
         run: |
-          version="${TAG#v}"
           name=$(sed -n '/stsydify {/,/}/s/.*versionName "\(.*\)".*/\1/p' android/smarttubetv/build.gradle | head -1)
-          if [ "$name" != "$version" ]; then
-            echo "::error::android/smarttubetv/build.gradle says Sydify $name, the tag says $version. Raise versionName and versionCode of stsydify first."
+          if [ -z "$name" ]; then
+            echo "::error::No versionName found for stsydify in android/smarttubetv/build.gradle."
             exit 1
           fi
-          echo "Building Sydify for Android $version"
+          echo "ANDROID_VERSION=$name" >> "$GITHUB_ENV"
+          echo "Building Sydify for Android $name"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -133,7 +135,7 @@ jobs:
 
       - name: Name the APKs
         run: |
-          version="${TAG#v}"
+          version="$ANDROID_VERSION"
           out=android/smarttubetv/build/outputs/apk/stsydify/release
           mkdir -p apk
           cp "$out/Sydify_${version}_arm64-v8a.apk" "apk/Sydify-Android-${version}-arm64.apk"
